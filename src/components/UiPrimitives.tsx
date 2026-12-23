@@ -10,6 +10,9 @@ import {
   ShoppingBag,
   ExternalLink,
   CreditCard,
+  Smartphone,
+  Monitor,
+  Download,
 } from 'lucide-react';
 import { playSfx } from '../lib/sound';
 import { toBanglaDigits } from '../data/courses';
@@ -493,6 +496,7 @@ export function AppNoticeModal({
   onClose,
   onOpenPayment,
   onGoToStore,
+  onOpenDownload,
 }: {
   open: boolean;
   noticeText: string | null;
@@ -500,6 +504,7 @@ export function AppNoticeModal({
   onClose: () => void;
   onOpenPayment: () => void;
   onGoToStore: () => void;
+  onOpenDownload?: () => void;
 }) {
   if (!open) return null;
 
@@ -601,6 +606,193 @@ export function AppNoticeModal({
                 <span>Book Store দেখো</span>
                 <ExternalLink className="w-3 h-3" />
               </button>
+            </div>
+          </div>
+        </div>
+
+        {onOpenDownload && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenDownload();
+            }}
+            className="sm-btn-sheen w-full py-2.5 px-4 rounded-xl bg-[#24171f] dark:bg-[#2a212b] border border-[#f6c453]/40 text-[#f6c453] text-xs font-extrabold inline-flex items-center justify-center gap-2 hover:opacity-95 transition-opacity"
+          >
+            <Download className="w-4 h-4" />
+            <span>Download Samiul Methods App (Android &amp; Windows)</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export async function handleAppPackageDownload(
+  platform: 'Android' | 'Windows',
+  fileUrl: string,
+  fileName: string,
+  onToast: (msg: string, tone?: ToastTone) => void,
+) {
+  playSfx('tap');
+  try {
+    const res = await fetch(fileUrl, { method: 'HEAD' });
+    const ctype = (res.headers.get('content-type') || '').toLowerCase();
+    if (res.ok && !ctype.includes('text/html')) {
+      const a = document.createElement('a');
+      a.href = fileUrl;
+      a.download = fileName;
+      a.click();
+      onToast(`${platform} অ্যাপ ডাউনলোড শুরু হয়েছে!`, 'success');
+      return;
+    }
+  } catch {
+    // fallback message below
+  }
+  onToast(
+    `${platform} ইনস্টলার (${fileName}) শীঘ্রই যুক্ত হবে — আপাতত QR স্ক্যান করে বা ব্রাউজারে অ্যাপ হিসেবে ব্যবহার করো!`,
+    'info',
+  );
+}
+
+export function AppDownloadModal({
+  open,
+  onClose,
+  onToast,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onToast: (msg: string, tone?: ToastTone) => void;
+}) {
+  if (!open) return null;
+
+  return (
+    <div
+      className="animate-sm-fade fixed inset-0 z-[85] bg-[#0d0a0e]/92 backdrop-blur-xl overflow-y-auto flex items-center justify-center p-4 sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Download Samiul Methods App"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="animate-sm-pop relative w-full max-w-5xl rounded-3xl bg-gradient-to-br from-[#1b121b] via-[#151016] to-[#261626] border border-[rgba(232,205,224,0.2)] shadow-2xl overflow-hidden p-6 sm:p-10 text-[#f6f0f4]"
+      >
+        {/* Ambient radial plum glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-16 w-96 h-96 rounded-full bg-[#90507d]/30 blur-3xl animate-sm-orb"
+        />
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-4 top-4 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors"
+          aria-label="Close download modal"
+        >
+          <X className="w-4 h-4" />
+          <span>Close</span>
+        </button>
+
+        <div className="relative grid lg:grid-cols-12 gap-8 items-center">
+          {/* Left Text + OS Buttons + QR */}
+          <div className="lg:col-span-6 space-y-5">
+            <div className="space-y-2">
+              <p className="text-xs font-extrabold uppercase tracking-widest text-[#f6c453]">
+                OUR OFFICIAL APP
+              </p>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.12] text-white">
+                SAMIUL METHODS
+                <span className="block bg-gradient-to-r from-[#f9d976] via-[#fff2b2] to-[#d5a3c6] bg-clip-text text-transparent">
+                  DOWNLOAD THIS APP
+                </span>
+              </h2>
+              <p className="text-sm text-[#dcd0d8] leading-relaxed">
+                তোমার ক্লাস, প্র্যাকটিস শিট আর মক পরীক্ষা এখন এক অ্যাপে। Android ফোন বা Windows
+                কম্পিউটারের জন্য ডাউনলোড করো, অথবা ফোনে QR scan করো।
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-stretch gap-3.5">
+              <div className="flex-1 min-w-[200px] space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void handleAppPackageDownload(
+                      'Android',
+                      '/SamiulMethod.apk',
+                      'SamiulMethod.apk',
+                      onToast,
+                    )
+                  }
+                  className="sm-btn-sheen w-full p-3.5 rounded-2xl bg-white/8 hover:bg-white/14 border border-emerald-400/35 hover:border-emerald-300 flex items-center gap-3.5 text-left transition-all sm-card-lift active:scale-[0.98]"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0 animate-sm-float">
+                    <Smartphone className="w-6 h-6" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <span className="block text-[11px] text-[#dcd0d8]">Download for</span>
+                    <span className="block text-sm font-extrabold text-white">Android (APK)</span>
+                  </div>
+                  <Download className="w-4 h-4 text-emerald-300 shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    void handleAppPackageDownload(
+                      'Windows',
+                      '/SamiulMethods-Setup.exe',
+                      'SamiulMethods-Setup.exe',
+                      onToast,
+                    )
+                  }
+                  className="sm-btn-sheen w-full p-3.5 rounded-2xl bg-white/8 hover:bg-white/14 border border-[#d5a3c6]/35 hover:border-[#d5a3c6] flex items-center gap-3.5 text-left transition-all sm-card-lift active:scale-[0.98]"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-[#d5a3c6]/20 text-[#d9a7ca] flex items-center justify-center shrink-0 animate-sm-float-delayed">
+                    <Monitor className="w-6 h-6" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <span className="block text-[11px] text-[#dcd0d8]">Download for</span>
+                    <span className="block text-sm font-extrabold text-white">Windows (PC)</span>
+                  </div>
+                  <Download className="w-4 h-4 text-[#d9a7ca] shrink-0" />
+                </button>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-white text-[#151016] text-center space-y-1.5 shrink-0 shadow-lg flex flex-col items-center justify-center">
+                <img
+                  src="/assets/media/app_qr.jpg"
+                  alt="Scan QR to open Samiul Methods"
+                  referrerPolicy="no-referrer"
+                  className="w-28 h-28 rounded-xl object-contain"
+                />
+                <span className="text-[11px] font-extrabold text-[#24171f]">
+                  Scan করে website খোলো
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Animated Floating Dual Phone Mockups */}
+          <div className="lg:col-span-6 relative h-[340px] sm:h-[380px] flex items-center justify-center">
+            <div className="relative w-full max-w-[360px] h-full">
+              <div className="animate-sm-float-delayed absolute right-2 sm:right-4 top-2 w-44 sm:w-48 aspect-[9/18] rounded-[28px] border-[6px] border-[#070508] overflow-hidden shadow-2xl ring-1 ring-white/20 bg-[#0d0a0e]">
+                <img
+                  src="/assets/media/app_phone_back.jpg"
+                  alt="Samiul Methods App Screen"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="animate-sm-float absolute left-2 sm:left-4 bottom-2 w-44 sm:w-48 aspect-[9/18] rounded-[28px] border-[6px] border-[#070508] overflow-hidden shadow-2xl ring-1 ring-[#f6c453]/35 bg-[#0d0a0e]">
+                <img
+                  src="/assets/media/app_phone_front.jpg"
+                  alt="Samiul Methods App Preview"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
             </div>
           </div>
         </div>

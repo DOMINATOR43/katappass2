@@ -27,6 +27,7 @@ import {
   Eye,
   EyeOff,
   Users,
+  Pencil,
 } from 'lucide-react';
 import {
   ADMIN_PHONE,
@@ -141,8 +142,13 @@ export function AdminPanel({
   const [clsLabel, setClsLabel] = useState('');
   const [clsUrl, setClsUrl] = useState('');
   const [clsThumb, setClsThumb] = useState('');
+  const [editingClassId, setEditingClassId] = useState<string | number | null>(null);
+  const [savingClass, setSavingClass] = useState(false);
+  const [clsSearch, setClsSearch] = useState('');
+  const [clsSubFilter, setClsSubFilter] = useState<string>('all');
   const [translitLoading, setTranslitLoading] = useState(false);
   const thumbFileRef = useRef<HTMLInputElement>(null);
+  const classFormRef = useRef<HTMLFormElement>(null);
 
   // Coupon & Price Forms
   const [priceDraft, setPriceDraft] = useState('490');
@@ -630,29 +636,97 @@ export function AdminPanel({
     }
   };
 
+  const handleStartEditClass = (item: AdminClassItem) => {
+    setEditingClassId(item.id);
+    setClsSub(item.subject || SUBJECT_KEYS[0] || 'Physics');
+    setClsChap(String(item.chapter ?? 0));
+    setClsTitle(item.title || '');
+    setClsLabel(item.label || '');
+    setClsUrl(item.url || '');
+    setClsThumb(item.thumb || '');
+    playSfx('tap');
+    requestAnimationFrame(() => {
+      classFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
+  const handleCancelEditClass = () => {
+    setEditingClassId(null);
+    setClsTitle('');
+    setClsLabel('');
+    setClsUrl('');
+    setClsThumb('');
+    playSfx('tap');
+  };
+
   const handleAddClass = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!clsUrl.trim()) return;
+    if (!clsUrl.trim() || savingClass) return;
+    setSavingClass(true);
+    const payload = {
+      subject: clsSub,
+      chapter: Number(clsChap) || 0,
+      title: clsTitle.trim(),
+      label: clsLabel.trim(),
+      url: clsUrl.trim(),
+      thumb: clsThumb,
+    };
     try {
-      const res = await callAdminClass(adminCode, 'add', {
-        subject: clsSub,
-        chapter: Number(clsChap) || 0,
-        title: clsTitle.trim(),
-        label: clsLabel.trim(),
-        url: clsUrl.trim(),
-        thumb: clsThumb,
-      });
-      setClasses(res.items || []);
-      await addAdminLog(adminCode, adminIdentity || 'Admin', 'add_class', `${clsSub} Ch-${clsChap}`);
-      setClsTitle('');
-      setClsLabel('');
-      setClsUrl('');
-      setClsThumb('');
-      onSiteDataUpdated();
-      playSfx('win');
-      onToast('নতুন ক্লাস লাইভ স্টোরে যোগ হয়েছে!', 'success');
+      if (editingClassId !== null) {
+        const oldId = editingClassId;
+        // Add updated copy first so the original class is never lost if adding fails.
+        const addedRes = await callAdminClass(adminCode, 'add', payload);
+        let finalItems = addedRes.items || [];
+        let deleteWarn = false;
+        try {
+          const delRes = await callAdminClass(adminCode, 'del', { id: oldId });
+          finalItems = delRes.items || finalItems;
+        } catch {
+          deleteWarn = true;
+        }
+        setClasses(finalItems);
+        await addAdminLog(
+          adminCode,
+          adminIdentity || 'Admin',
+          'edit_class',
+          `${clsSub} Ch-${clsChap}`,
+        );
+        setEditingClassId(null);
+        setClsTitle('');
+        setClsLabel('');
+        setClsUrl('');
+        setClsThumb('');
+        onSiteDataUpdated();
+        playSfx('win');
+        onToast(
+          deleteWarn
+            ? 'নতুন আপডেট সেভ হয়েছে, তবে পুরোনো কপিটি ম্যানুয়ালি ডিলিট করুন।'
+            : 'ক্লাস সফলভাবে আপডেট হয়েছে!',
+          deleteWarn ? 'info' : 'success',
+        );
+      } else {
+        const res = await callAdminClass(adminCode, 'add', payload);
+        setClasses(res.items || []);
+        await addAdminLog(adminCode, adminIdentity || 'Admin', 'add_class', `${clsSub} Ch-${clsChap}`);
+        setClsTitle('');
+        setClsLabel('');
+        setClsUrl('');
+        setClsThumb('');
+        onSiteDataUpdated();
+        playSfx('win');
+        onToast('নতুন ক্লাস লাইভ স্টোরে যোগ হয়েছে!', 'success');
+      }
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Class add failed', 'error');
+      onToast(
+        err instanceof Error
+          ? err.message
+          : editingClassId !== null
+            ? 'Class update failed'
+            : 'Class add failed',
+        'error',
+      );
+    } finally {
+      setSavingClass(false);
     }
   };
 
@@ -667,6 +741,13 @@ export function AdminPanel({
         try {
           const res = await callAdminClass(adminCode, 'del', { id: item.id });
           setClasses(res.items || []);
+          if (editingClassId === item.id) {
+            setEditingClassId(null);
+            setClsTitle('');
+            setClsLabel('');
+            setClsUrl('');
+            setClsThumb('');
+          }
           await addAdminLog(adminCode, adminIdentity || 'Admin', 'del_class', String(item.id));
           onSiteDataUpdated();
           onToast('ক্লাস মুছে ফেলা হয়েছে।', 'info');
@@ -776,7 +857,7 @@ export function AdminPanel({
   // Gate View 1: Phone + Secret Code with 6-layer mauve mountain silhouette & rotating conic rim
   if (!adminCode) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+      <div className="w-full min-w-0 max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-8 overflow-x-clip">
         <div
           className="relative min-h-[78vh] rounded-3xl overflow-hidden flex items-center justify-center p-4 sm:p-8 shadow-2xl border border-[rgba(232,205,224,0.16)]"
           style={{
@@ -926,7 +1007,7 @@ export function AdminPanel({
   // Gate View 2: Select Admin Identity with plum-mauve glow & floating Sir avatars
   if (!adminIdentity) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+      <div className="w-full min-w-0 max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-8 overflow-x-clip">
         <div
           className="relative min-h-[72vh] rounded-3xl overflow-hidden animate-sm-bg flex items-center justify-center p-4 sm:p-8 shadow-2xl border border-[rgba(232,205,224,0.16)]"
           style={{
@@ -945,7 +1026,7 @@ export function AdminPanel({
                 অ্যাডমিন অ্যাকশন লগে আপনার নাম সংরক্ষিত হবে
               </p>
             </div>
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <button
                 type="button"
                 onClick={() => selectAdminPersona('Samiul Sir')}
@@ -1013,10 +1094,10 @@ export function AdminPanel({
     : '';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <div className="w-full min-w-0 max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8 overflow-x-clip">
       {/* Admin Top Header */}
-      <div className="p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] flex flex-wrap items-center justify-between gap-4 animate-sm-rise">
-        <div className="flex items-center gap-3.5">
+      <div className="w-full min-w-0 p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] flex flex-wrap items-center justify-between gap-3 sm:gap-4 animate-sm-rise">
+        <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
           <img
             src={
               adminIdentity === 'Rudro Sir'
@@ -1024,17 +1105,17 @@ export function AdminPanel({
                 : '/assets/media/admin_samiul.jpg'
             }
             alt={adminIdentity}
-            className="w-12 h-12 rounded-xl object-cover border border-[#90507d]/30 dark:border-[#d5a3c6]/40"
+            className="w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-xl object-cover border border-[#90507d]/30 dark:border-[#d5a3c6]/40"
           />
-          <div>
-            <div className="flex items-center gap-2 text-xs text-[#766671] dark:text-[#a3959f]">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#766671] dark:text-[#a3959f]">
               <span className="font-bold text-[#90507d] dark:text-[#d9a7ca]">{adminIdentity}</span>
               <span>·</span>
               <span>
                 Supabase Live: {realtimeLive ? 'Realtime Connected' : 'RPC Active'}
               </span>
             </div>
-            <h1 className="text-xl font-extrabold text-[#24171f] dark:text-[#f6f0f4] animate-sm-wipe">
+            <h1 className="text-lg sm:text-xl font-extrabold text-[#24171f] dark:text-[#f6f0f4] break-words animate-sm-wipe">
               Samiul Methods Control Center
             </h1>
           </div>
@@ -1056,6 +1137,58 @@ export function AdminPanel({
           >
             <Users className="w-4 h-4 text-[#90507d] dark:text-[#d9a7ca]" />
             <span>Switch Sir</span>
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const res = await fetch('/download/index.html');
+                if (!res.ok) throw new Error('export failed');
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'index.html';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+                playSfx('win');
+                onToast('index.html ডাউনলোড শুরু হয়েছে!', 'success');
+              } catch {
+                onToast('এক্সপোর্ট শুধু AI Studio প্রিভিউ থেকে কাজ করবে।', 'error');
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[rgba(90,40,75,0.18)] dark:border-[rgba(232,205,224,0.16)] text-xs font-bold text-[#24171f] dark:text-[#f6f0f4] hover:bg-[#ecdfe8] dark:hover:bg-[#2a212b] transition-all active:scale-[0.98]"
+          >
+            <Download className="w-3.5 h-3.5 text-[#90507d] dark:text-[#d9a7ca]" />
+            <span>index.html</span>
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const res = await fetch('/download/admin.html');
+                if (!res.ok) throw new Error('export failed');
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'admin.html';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+                playSfx('win');
+                onToast('admin.html ডাউনলোড শুরু হয়েছে!', 'success');
+              } catch {
+                onToast('এক্সপোর্ট শুধু AI Studio প্রিভিউ থেকে কাজ করবে।', 'error');
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[rgba(90,40,75,0.18)] dark:border-[rgba(232,205,224,0.16)] text-xs font-bold text-[#24171f] dark:text-[#f6f0f4] hover:bg-[#ecdfe8] dark:hover:bg-[#2a212b] transition-all active:scale-[0.98]"
+          >
+            <Download className="w-3.5 h-3.5 text-[#90507d] dark:text-[#d9a7ca]" />
+            <span>admin.html</span>
           </button>
           <button
             type="button"
@@ -1086,8 +1219,8 @@ export function AdminPanel({
       </div>
 
       {/* KPI Strip + 6-Month Revenue SVG Curve */}
-      <div className="grid lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 w-full min-w-0">
+        <div className="lg:col-span-7 min-w-0 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-3.5">
           <div
             style={{ '--stagger': 0 } as React.CSSProperties}
             className="p-4 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] animate-sm-stagger sm-card-lift"
@@ -1159,7 +1292,7 @@ export function AdminPanel({
         {/* 6-Month Revenue Animated SVG Bezier Curve + Bars */}
         <div
           style={{ '--stagger': 3 } as React.CSSProperties}
-          className="lg:col-span-5 p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] flex flex-col justify-between animate-sm-stagger sm-card-lift"
+          className="lg:col-span-5 min-w-0 overflow-hidden p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] flex flex-col justify-between animate-sm-stagger sm-card-lift"
         >
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-extrabold uppercase tracking-wider text-[#766671] dark:text-[#a3959f]">
@@ -1216,6 +1349,44 @@ export function AdminPanel({
         </div>
       </div>
 
+      {/* Quick Pending Action Insights Bar */}
+      {(pendingCount > 0 || unrepliedCount > 0) && (
+        <div className="w-full min-w-0 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <span className="font-bold text-amber-800 dark:text-amber-200">
+            দ্রুত অ্যাকশন দরকার: {pendingCount > 0 ? `${pendingCount}টি pending payment` : ''}
+            {pendingCount > 0 && unrepliedCount > 0 ? ' · ' : ''}
+            {unrepliedCount > 0 ? `${unrepliedCount}টি unreplied message` : ''}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {pendingCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('transactions');
+                  setTxFilter('pending');
+                  playSfx('tap');
+                }}
+                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#1d0f19] font-extrabold transition-colors"
+              >
+                Review Payments
+              </button>
+            )}
+            {unrepliedCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('messages');
+                  playSfx('tap');
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#90507d] dark:bg-[#d5a3c6] text-white dark:text-[#1d0f19] font-extrabold hover:opacity-90 transition-opacity"
+              >
+                Open Inbox
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] pb-3">
         {[
@@ -1233,7 +1404,7 @@ export function AdminPanel({
               playSfx('tap');
               setActiveTab(t.id as AdminTab);
             }}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all active:scale-[0.97] ${
+            className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all active:scale-[0.97] ${
               activeTab === t.id
                 ? 'bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] shadow-sm shadow-[#90507d]/25'
                 : 'bg-white/90 dark:bg-[#151016]/85 border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] text-[#5b4553] dark:text-[#dcd0d8] hover:bg-[#ecdfe8] dark:hover:bg-[#2a212b]'
@@ -1246,9 +1417,9 @@ export function AdminPanel({
 
       {/* TAB 1: Transactions */}
       {activeTab === 'transactions' && (
-        <div key="tab-transactions" className="space-y-4 animate-sm-rise">
+        <div key="tab-transactions" className="w-full min-w-0 space-y-4 animate-sm-rise">
           {duplicateTrxSet.size > 0 && (
-            <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-200">
+            <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-200 break-words">
               সতর্কতা: ডুপ্লিকেট TrxID পাওয়া গেছে — {[...duplicateTrxSet].join(', ')}
             </div>
           )}
@@ -1308,8 +1479,8 @@ export function AdminPanel({
             </div>
           </div>
 
-          <div className="rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] overflow-x-auto shadow-sm">
-            <table className="w-full text-left text-xs">
+          <div className="w-full min-w-0 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] overflow-x-auto shadow-sm">
+            <table className="w-full min-w-[540px] text-left text-xs">
               <thead className="border-b border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.12)] text-[#766671] dark:text-[#a3959f]">
                 <tr>
                   <th className="p-3.5 font-bold">Method &amp; Sender</th>
@@ -1399,9 +1570,9 @@ export function AdminPanel({
 
       {/* TAB 2: Students & Devices */}
       {activeTab === 'students' && (
-        <div key="tab-students" className="space-y-4 animate-sm-rise">
-          <div className="p-4 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] flex flex-wrap items-center justify-between gap-3">
-            <div>
+        <div key="tab-students" className="w-full min-w-0 space-y-4 animate-sm-rise">
+          <div className="w-full min-w-0 p-4 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <div className="font-bold text-sm text-[#24171f] dark:text-[#f6f0f4]">
                 FRPB-27 Enrollment Status: {frpbOpen ? 'OPEN' : 'CLOSED'}
               </div>
@@ -1488,8 +1659,8 @@ export function AdminPanel({
             </div>
           </div>
 
-          <div className="rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] overflow-x-auto shadow-sm">
-            <table className="w-full text-left text-xs">
+          <div className="w-full min-w-0 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] overflow-x-auto shadow-sm">
+            <table className="w-full min-w-[580px] text-left text-xs">
               <thead className="border-b border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.12)] text-[#766671] dark:text-[#a3959f]">
                 <tr>
                   <th className="p-3.5 font-bold">Student</th>
@@ -1580,23 +1751,51 @@ export function AdminPanel({
 
       {/* TAB 3: Classes */}
       {activeTab === 'classes' && (
-        <div key="tab-classes" className="grid lg:grid-cols-12 gap-6 animate-sm-rise">
+        <div key="tab-classes" className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 w-full min-w-0 animate-sm-rise">
           <form
+            ref={classFormRef}
             onSubmit={handleAddClass}
-            className="lg:col-span-5 p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-3.5 h-fit"
+            className={`lg:col-span-5 w-full min-w-0 max-w-full p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border space-y-3.5 h-fit overflow-hidden scroll-mt-20 transition-colors ${
+              editingClassId !== null
+                ? 'border-[#90507d] dark:border-[#d5a3c6] ring-1 ring-[#90507d]/25 dark:ring-[#d5a3c6]/25'
+                : 'border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)]'
+            }`}
           >
-            <h3 className="font-extrabold text-base text-[#24171f] dark:text-[#f6f0f4] flex items-center gap-2">
-              <Plus className="w-4 h-4 text-[#90507d] dark:text-[#d9a7ca]" />
-              <span>নতুন লাইভ ক্লাস যোগ করুন</span>
-            </h3>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-extrabold text-sm sm:text-base text-[#24171f] dark:text-[#f6f0f4] flex items-center gap-2 min-w-0">
+                {editingClassId !== null ? (
+                  <>
+                    <Pencil className="w-4 h-4 shrink-0 text-[#90507d] dark:text-[#d9a7ca]" />
+                    <span className="min-w-0 break-words">ক্লাস এডিট করুন</span>
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4 shrink-0 text-[#90507d] dark:text-[#d9a7ca]" />
+                    <span className="min-w-0 break-words">নতুন লাইভ ক্লাস যোগ করুন</span>
+                  </>
+                )}
+              </h3>
+              {editingClassId !== null && (
+                <button
+                  type="button"
+                  onClick={handleCancelEditClass}
+                  className="text-[11px] font-bold text-[#766671] dark:text-[#a3959f] hover:text-[#24171f] dark:hover:text-[#f6f0f4] px-2 py-1 rounded-lg bg-[#f4eef2] dark:bg-[#2a212b] whitespace-nowrap shrink-0"
+                >
+                  বাতিল
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 w-full min-w-0">
+              <div className="min-w-0">
                 <label className="block text-xs font-semibold text-[#5b4553] dark:text-[#dcd0d8] mb-1">Subject</label>
                 <select
                   value={clsSub}
                   onChange={(e) => setClsSub(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4]"
+                  className="w-full min-w-0 px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4]"
                 >
+                  {clsSub && !SUBJECT_KEYS.includes(clsSub) && (
+                    <option value={clsSub}>{clsSub}</option>
+                  )}
                   {SUBJECT_KEYS.map((k) => (
                     <option key={k} value={k}>
                       {k}
@@ -1604,24 +1803,24 @@ export function AdminPanel({
                   ))}
                 </select>
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-semibold text-[#5b4553] dark:text-[#dcd0d8] mb-1">Chapter No</label>
                 <input
                   type="number"
                   value={clsChap}
                   onChange={(e) => setClsChap(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4] font-mono-nums"
+                  className="w-full min-w-0 px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4] font-mono-nums"
                 />
               </div>
             </div>
-            <div>
-              <div className="flex items-center justify-between mb-1">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
                 <label className="text-xs font-semibold text-[#5b4553] dark:text-[#dcd0d8]">Chapter Title (Bangla / Banglish)</label>
                 <button
                   type="button"
                   onClick={handleTransliterate}
                   disabled={translitLoading}
-                  className="text-[11px] font-bold text-[#90507d] dark:text-[#d9a7ca] inline-flex items-center gap-1"
+                  className="text-[11px] font-bold text-[#90507d] dark:text-[#d9a7ca] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                 >
                   <Sparkles className="w-3 h-3" />
                   <span>{translitLoading ? '...' : 'Banglish → বাংলা'}</span>
@@ -1633,38 +1832,38 @@ export function AdminPanel({
                 onChange={(e) => setClsTitle(e.target.value)}
                 placeholder="যেমন: গতির সমীকরণ"
                 required
-                className="w-full px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4]"
+                className="w-full min-w-0 px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4]"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full min-w-0">
+              <div className="min-w-0">
                 <label className="block text-xs font-semibold text-[#5b4553] dark:text-[#dcd0d8] mb-1">Part Label</label>
                 <input
                   type="text"
                   value={clsLabel}
                   onChange={(e) => setClsLabel(e.target.value)}
                   placeholder="Part 1 / CQ"
-                  className="w-full px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4]"
+                  className="w-full min-w-0 px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4]"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-semibold text-[#5b4553] dark:text-[#dcd0d8] mb-1">Thumbnail (640x360)</label>
-                <div className="flex gap-1.5">
+                <div className="flex gap-1.5 min-w-0">
                   <button
                     type="button"
                     onClick={() => thumbFileRef.current?.click()}
-                    className="flex-1 px-2.5 py-2 rounded-xl border border-dashed border-[rgba(90,40,75,0.28)] dark:border-[rgba(232,205,224,0.24)] text-[#5b4553] dark:text-[#dcd0d8] text-xs font-semibold flex items-center justify-center gap-1 hover:border-[#90507d] dark:hover:border-[#d5a3c6] transition-colors"
+                    className="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-dashed border-[rgba(90,40,75,0.28)] dark:border-[rgba(232,205,224,0.24)] text-[#5b4553] dark:text-[#dcd0d8] text-xs font-semibold flex items-center justify-center gap-1 hover:border-[#90507d] dark:hover:border-[#d5a3c6] transition-colors whitespace-nowrap"
                   >
-                    <ImageIcon className="w-3.5 h-3.5" />
+                    <ImageIcon className="w-3.5 h-3.5 shrink-0" />
                     <span>{clsThumb ? 'Change' : 'Upload'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleGenerateThumb}
-                    className="px-2.5 py-2 rounded-xl bg-[#ecdfe8] dark:bg-[#2a212b] border border-[rgba(90,40,75,0.18)] dark:border-[rgba(232,205,224,0.16)] text-[#90507d] dark:text-[#d9a7ca] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#e3cfe0] dark:hover:bg-[#3a2d3b] transition-colors"
+                    className="shrink-0 px-2.5 py-2 rounded-xl bg-[#ecdfe8] dark:bg-[#2a212b] border border-[rgba(90,40,75,0.18)] dark:border-[rgba(232,205,224,0.16)] text-[#90507d] dark:text-[#d9a7ca] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#e3cfe0] dark:hover:bg-[#3a2d3b] transition-colors whitespace-nowrap"
                     title="Auto Generate Thumbnail"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
                     <span>Generate</span>
                   </button>
                 </div>
@@ -1695,7 +1894,7 @@ export function AdminPanel({
                 </button>
               </div>
             )}
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-semibold text-[#5b4553] dark:text-[#dcd0d8] mb-1">Video URL (Facebook / Drive)</label>
               <input
                 type="url"
@@ -1703,56 +1902,170 @@ export function AdminPanel({
                 onChange={(e) => setClsUrl(e.target.value)}
                 placeholder="https://..."
                 required
-                className="w-full px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4]"
+                className="w-full min-w-0 px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4]"
               />
             </div>
-            <button
-              type="submit"
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] hover:opacity-95 font-bold text-xs shadow-md shadow-[#90507d]/20"
-            >
-              ক্লাস যোগ করুন
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={savingClass}
+                className="flex-1 min-w-0 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] hover:opacity-95 disabled:opacity-60 font-bold text-xs shadow-md shadow-[#90507d]/20 text-center"
+              >
+                {savingClass
+                  ? 'সেভ হচ্ছে...'
+                  : editingClassId !== null
+                    ? 'আপডেট সেভ করুন'
+                    : 'ক্লাস যোগ করুন'}
+              </button>
+              {editingClassId !== null && (
+                <button
+                  type="button"
+                  onClick={handleCancelEditClass}
+                  disabled={savingClass}
+                  className="px-4 py-2.5 rounded-xl border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-[#5b4553] dark:text-[#dcd0d8] hover:bg-[#f4eef2] dark:hover:bg-[#2a212b] text-xs font-bold whitespace-nowrap shrink-0"
+                >
+                  বাতিল
+                </button>
+              )}
+            </div>
           </form>
 
-          <div className="lg:col-span-7 space-y-2.5">
-            {classes.length === 0 ? (
+          <div className="lg:col-span-7 w-full min-w-0 max-w-full space-y-2.5">
+            {/* Classes Search & Subject Filter Chips */}
+            {classes.length > 0 && (() => {
+              const subCounts: Record<string, number> = {};
+              for (const item of classes) {
+                subCounts[item.subject] = (subCounts[item.subject] || 0) + 1;
+              }
+              const subList = Object.keys(subCounts).sort();
+              const q = clsSearch.trim().toLowerCase();
+              const filteredCls = classes.filter((item) => {
+                if (clsSubFilter !== 'all' && item.subject !== clsSubFilter) return false;
+                if (!q) return true;
+                return (
+                  (item.title || '').toLowerCase().includes(q) ||
+                  (item.label || '').toLowerCase().includes(q) ||
+                  (item.subject || '').toLowerCase().includes(q) ||
+                  (item.url || '').toLowerCase().includes(q)
+                );
+              });
+              return (
+                <>
+                  <div className="p-3.5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="relative flex-1 min-w-[160px]">
+                        <Search className="w-4 h-4 text-[#766671] dark:text-[#a3959f] absolute left-3 top-2.5" />
+                        <input
+                          type="search"
+                          value={clsSearch}
+                          onChange={(e) => setClsSearch(e.target.value)}
+                          placeholder="ক্লাস টাইটেল, বিষয় বা লিংক খুঁজুন..."
+                          className="w-full min-w-0 pl-9 pr-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4]"
+                        />
+                      </div>
+                      <span className="text-[11px] font-bold text-[#766671] dark:text-[#a3959f] whitespace-nowrap shrink-0">
+                        {filteredCls.length}/{classes.length} ক্লাস
+                      </span>
+                    </div>
+                    {subList.length > 1 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setClsSubFilter('all')}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                            clsSubFilter === 'all'
+                              ? 'bg-[#90507d] dark:bg-[#d5a3c6] text-white dark:text-[#1d0f19]'
+                              : 'bg-[#f4eef2] dark:bg-[#2a212b] text-[#5b4553] dark:text-[#dcd0d8]'
+                          }`}
+                        >
+                          All ({classes.length})
+                        </button>
+                        {subList.map((sName) => (
+                          <button
+                            key={sName}
+                            type="button"
+                            onClick={() => setClsSubFilter(sName)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                              clsSubFilter === sName
+                                ? 'bg-[#90507d] dark:bg-[#d5a3c6] text-white dark:text-[#1d0f19]'
+                                : 'bg-[#f4eef2] dark:bg-[#2a212b] text-[#5b4553] dark:text-[#dcd0d8]'
+                            }`}
+                          >
+                            {sName} ({subCounts[sName]})
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {filteredCls.length === 0 ? (
+                    <div className="p-6 rounded-2xl bg-white/90 dark:bg-[#151016]/85 border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] text-xs text-[#766671] dark:text-[#a3959f] text-center">
+                      এই সার্চ/ফিল্টারে কোনো ক্লাস পাওয়া যায়নি।
+                    </div>
+                  ) : (
+                    filteredCls.map((c) => {
+                      const isEditing = editingClassId === c.id;
+                      return (
+                        <div
+                          key={String(c.id)}
+                          className={`w-full min-w-0 max-w-full overflow-hidden p-3.5 sm:p-4 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border flex items-center justify-between gap-3 transition-colors ${
+                            isEditing
+                              ? 'border-[#90507d] dark:border-[#d5a3c6] ring-1 ring-[#90507d]/25 dark:ring-[#d5a3c6]/25'
+                              : 'border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)]'
+                          }`}
+                        >
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      {c.thumb && (
+                        <img
+                          src={c.thumb}
+                          alt={c.title}
+                          referrerPolicy="no-referrer"
+                          className="w-16 h-10 rounded-lg object-cover shrink-0"
+                        />
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs font-bold text-[#90507d] dark:text-[#d9a7ca] break-words">
+                          {c.subject} · Ch {c.chapter} {c.label ? `· ${c.label}` : ''}
+                        </div>
+                        <div className="font-bold text-sm text-[#24171f] dark:text-[#f6f0f4] break-words">
+                          {c.title}
+                        </div>
+                        <div className="text-[11px] text-[#766671] dark:text-[#a3959f] truncate max-w-full">
+                          {c.url}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleStartEditClass(c)}
+                        className="p-2 rounded-lg bg-[#ecdfe8] dark:bg-[#2a212b] text-[#90507d] dark:text-[#d9a7ca] hover:bg-[#e3cfe0] dark:hover:bg-[#3a2d3b] transition-colors"
+                        title="Edit Class"
+                        aria-label="Edit class"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteClass(c)}
+                        className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950 transition-colors"
+                        title="Delete Class"
+                        aria-label="Delete class"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                        );
+                      })
+                  )}
+                </>
+              );
+            })()}
+            {classes.length === 0 && (
               <div className="p-6 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] text-xs text-[#766671] dark:text-[#a3959f] text-center">
                 ডাইনামিকভাবে যোগ করা কোনো ক্লাস নেই।
               </div>
-            ) : (
-              classes.map((c) => (
-                <div
-                  key={String(c.id)}
-                  className="p-4 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    {c.thumb && (
-                      <img
-                        src={c.thumb}
-                        alt={c.title}
-                        referrerPolicy="no-referrer"
-                        className="w-16 h-10 rounded-lg object-cover shrink-0"
-                      />
-                    )}
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-[#90507d] dark:text-[#d9a7ca]">
-                        {c.subject} · Ch {c.chapter} {c.label ? `· ${c.label}` : ''}
-                      </div>
-                      <div className="font-bold text-sm text-[#24171f] dark:text-[#f6f0f4] truncate">
-                        {c.title}
-                      </div>
-                      <div className="text-[11px] text-[#766671] dark:text-[#a3959f] truncate">{c.url}</div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteClass(c)}
-                    className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 shrink-0"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))
             )}
           </div>
         </div>
@@ -1760,44 +2073,44 @@ export function AdminPanel({
 
       {/* TAB 4: Coupons & Base Price */}
       {activeTab === 'coupons' && (
-        <div key="tab-coupons" className="grid md:grid-cols-2 gap-6 animate-sm-rise">
+        <div key="tab-coupons" className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 w-full min-w-0 animate-sm-rise">
           <form
             onSubmit={handleSaveBasePrice}
-            className="p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-4 h-fit"
+            className="w-full min-w-0 p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-4 h-fit"
           >
             <h3 className="font-extrabold text-base text-[#24171f] dark:text-[#f6f0f4]">
               মূল কোর্স ফি পরিবর্তন (৳)
             </h3>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="number"
                 value={priceDraft}
                 onChange={(e) => setPriceDraft(e.target.value)}
-                className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-sm text-[#24171f] dark:text-[#f6f0f4] font-mono-nums"
+                className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-sm text-[#24171f] dark:text-[#f6f0f4] font-mono-nums"
               />
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] hover:opacity-95 text-xs font-bold"
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] hover:opacity-95 text-xs font-bold whitespace-nowrap shrink-0"
               >
                 Update Price
               </button>
             </div>
           </form>
 
-          <div className="p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-4">
+          <div className="w-full min-w-0 p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-4">
             <h3 className="font-extrabold text-base text-[#24171f] dark:text-[#f6f0f4] flex items-center gap-2">
-              <Tag className="w-4 h-4 text-[#90507d] dark:text-[#d9a7ca]" />
+              <Tag className="w-4 h-4 shrink-0 text-[#90507d] dark:text-[#d9a7ca]" />
               <span>ডিসকাউন্ট কুপন ম্যানেজার</span>
             </h3>
 
-            <form onSubmit={handleAddCoupon} className="grid grid-cols-3 gap-2">
+            <form onSubmit={handleAddCoupon} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input
                 type="text"
                 value={cpnCode}
                 onChange={(e) => setCpnCode(e.target.value)}
                 placeholder="CODE50"
                 required
-                className="px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4] uppercase font-mono-nums"
+                className="min-w-0 w-full px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4] uppercase font-mono-nums"
               />
               <input
                 type="number"
@@ -1805,11 +2118,11 @@ export function AdminPanel({
                 onChange={(e) => setCpnPrice(e.target.value)}
                 placeholder="Price (৳)"
                 required
-                className="px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4] font-mono-nums"
+                className="min-w-0 w-full px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4] font-mono-nums"
               />
               <button
                 type="submit"
-                className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] hover:opacity-95 text-xs font-bold"
+                className="w-full px-3 py-2 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] hover:opacity-95 text-xs font-bold whitespace-nowrap"
               >
                 Add Coupon
               </button>
@@ -1819,9 +2132,9 @@ export function AdminPanel({
               {coupons.map((c) => (
                 <div
                   key={c.code}
-                  className="p-3 rounded-xl bg-[#f4eef2]/80 dark:bg-[#0d0a0e]/70 border border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.12)] flex items-center justify-between text-xs"
+                  className="p-3 rounded-xl bg-[#f4eef2]/80 dark:bg-[#0d0a0e]/70 border border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.12)] flex items-center justify-between gap-2 text-xs"
                 >
-                  <div>
+                  <div className="min-w-0 break-words">
                     <span className="font-mono-nums font-extrabold text-[#24171f] dark:text-[#f6f0f4]">
                       {c.code}
                     </span>
@@ -1833,7 +2146,7 @@ export function AdminPanel({
                   <button
                     type="button"
                     onClick={() => handleDeleteCoupon(c.code)}
-                    className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"
+                    className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -1846,14 +2159,14 @@ export function AdminPanel({
 
       {/* TAB 5: Reviews & Top Site Notice */}
       {activeTab === 'reviews' && (
-        <div key="tab-reviews" className="grid lg:grid-cols-12 gap-6 animate-sm-rise">
+        <div key="tab-reviews" className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 w-full min-w-0 animate-sm-rise">
           <form
             onSubmit={handleSaveNotice}
-            className="lg:col-span-5 p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-4 h-fit"
+            className="lg:col-span-5 w-full min-w-0 p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-4 h-fit"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-extrabold text-base text-[#24171f] dark:text-[#f6f0f4] flex items-center gap-2">
-                <Megaphone className="w-4 h-4 text-[#90507d] dark:text-[#d9a7ca]" />
+                <Megaphone className="w-4 h-4 shrink-0 text-[#90507d] dark:text-[#d9a7ca]" />
                 <span>Top Site Notice</span>
               </h3>
               <label className="flex items-center gap-2 text-xs font-bold text-[#5b4553] dark:text-[#dcd0d8] cursor-pointer">
@@ -1871,7 +2184,7 @@ export function AdminPanel({
               value={noticeBodyDraft}
               onChange={(e) => setNoticeBodyDraft(e.target.value)}
               placeholder="ওয়েবসাইটের শীর্ষে দেখানোর জন্য ঘোষণা..."
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-sm text-[#24171f] dark:text-[#f6f0f4]"
+              className="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-sm text-[#24171f] dark:text-[#f6f0f4]"
             />
             <button
               type="submit"
@@ -1881,15 +2194,15 @@ export function AdminPanel({
             </button>
           </form>
 
-          <div className="lg:col-span-7 space-y-2.5">
+          <div className="lg:col-span-7 w-full min-w-0 space-y-2.5">
             {reviews.map((rv) => (
               <div
                 key={rv.user_id}
-                className="p-4 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] flex items-start justify-between gap-3"
+                className="w-full min-w-0 overflow-hidden p-4 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] flex items-start justify-between gap-3"
               >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="font-extrabold text-[#24171f] dark:text-[#f6f0f4]">
+                <div className="space-y-1 flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-extrabold text-[#24171f] dark:text-[#f6f0f4] break-words">
                       {rv.name}
                     </span>
                     <span
@@ -1900,7 +2213,7 @@ export function AdminPanel({
                       {rv.approved ? 'Approved' : 'Pending'}
                     </span>
                   </div>
-                  <p className="text-xs text-[#5b4553] dark:text-[#dcd0d8]">{rv.body}</p>
+                  <p className="text-xs text-[#5b4553] dark:text-[#dcd0d8] break-words">{rv.body}</p>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
@@ -1926,29 +2239,29 @@ export function AdminPanel({
 
       {/* TAB 6: Messages, Action Logs & Live Health */}
       {activeTab === 'messages' && (
-        <div key="tab-messages" className="grid lg:grid-cols-12 gap-6 animate-sm-rise">
-          <div className="lg:col-span-7 space-y-3">
+        <div key="tab-messages" className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 w-full min-w-0 animate-sm-rise">
+          <div className="lg:col-span-7 w-full min-w-0 space-y-3">
             <h3 className="font-extrabold text-base text-[#24171f] dark:text-[#f6f0f4] flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-[#90507d] dark:text-[#d9a7ca]" />
+              <MessageSquare className="w-4 h-4 shrink-0 text-[#90507d] dark:text-[#d9a7ca]" />
               <span>Student Inbox ({messages.length})</span>
             </h3>
 
             {messages.map((m) => (
               <div
                 key={String(m.id)}
-                className="p-4 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-3"
+                className="w-full min-w-0 overflow-hidden p-4 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-3"
               >
-                <div className="flex items-center justify-between text-[11px] text-[#766671] dark:text-[#a3959f]">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#766671] dark:text-[#a3959f]">
                   <span className="font-mono-nums">User: {m.user_id.slice(0, 8)}...</span>
                   <span>{m.at ? new Date(m.at).toLocaleString() : ''}</span>
                 </div>
-                <p className="text-sm font-medium text-[#24171f] dark:text-[#f6f0f4]">{m.body}</p>
+                <p className="text-sm font-medium text-[#24171f] dark:text-[#f6f0f4] break-words">{m.body}</p>
                 {m.reply ? (
-                  <div className="p-2.5 rounded-xl bg-[#ecdfe8]/80 dark:bg-[#2a212b]/80 text-xs text-[#24171f] dark:text-[#d9a7ca] font-semibold">
+                  <div className="p-2.5 rounded-xl bg-[#ecdfe8]/80 dark:bg-[#2a212b]/80 text-xs text-[#24171f] dark:text-[#d9a7ca] font-semibold break-words">
                     Reply: {m.reply}
                   </div>
                 ) : (
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="text"
                       value={replyDrafts[String(m.id)] || ''}
@@ -1959,12 +2272,12 @@ export function AdminPanel({
                         }))
                       }
                       placeholder="উত্তর লিখুন..."
-                      className="flex-1 px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4]"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4]"
                     />
                     <button
                       type="button"
                       onClick={() => handleReplyMessage(m.id)}
-                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] text-xs font-bold inline-flex items-center gap-1"
+                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] text-xs font-bold inline-flex items-center justify-center gap-1 shrink-0"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Reply</span>
@@ -1975,41 +2288,41 @@ export function AdminPanel({
             ))}
           </div>
 
-          <div className="lg:col-span-5 space-y-5">
+          <div className="lg:col-span-5 w-full min-w-0 space-y-5">
             {/* Live Supabase Status Card */}
-            <div className="p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-2.5">
+            <div className="w-full min-w-0 overflow-hidden p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-2.5">
               <div className="flex items-center gap-2 font-extrabold text-sm text-[#24171f] dark:text-[#f6f0f4]">
-                <Database className="w-4 h-4 text-emerald-500" />
+                <Database className="w-4 h-4 shrink-0 text-emerald-500" />
                 <span>Supabase Project Health</span>
               </div>
-              <div className="text-xs text-[#5b4553] dark:text-[#dcd0d8] space-y-1 font-mono-nums">
+              <div className="text-xs text-[#5b4553] dark:text-[#dcd0d8] space-y-1 font-mono-nums break-all">
                 <div>Endpoint: {SUPABASE_URL.replace('https://', '')}</div>
                 <div>Realtime Channels: {realtimeLive ? 'SUBSCRIBED' : 'CONNECTING'}</div>
-                <div>Live Store Table: progress, payments, reviews, messages</div>
+                <div className="break-words">Live Store Table: progress, payments, reviews, messages</div>
               </div>
             </div>
 
             {/* Action Log */}
-            <div className="p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-3">
+            <div className="w-full min-w-0 overflow-hidden p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-3">
               <div className="flex items-center gap-2 font-extrabold text-sm text-[#24171f] dark:text-[#f6f0f4]">
-                <History className="w-4 h-4 text-[#90507d] dark:text-[#d9a7ca]" />
+                <History className="w-4 h-4 shrink-0 text-[#90507d] dark:text-[#d9a7ca]" />
                 <span>Recent Admin Action Log</span>
               </div>
               <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
                 {logs.slice(0, 25).map((lg, idx) => (
                   <div
                     key={`${lg.at}-${idx}`}
-                    className="p-2.5 rounded-xl bg-[#f4eef2]/80 dark:bg-[#0d0a0e]/70 border border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.12)] text-xs"
+                    className="p-2.5 rounded-xl bg-[#f4eef2]/80 dark:bg-[#0d0a0e]/70 border border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.12)] text-xs min-w-0"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-[#24171f] dark:text-[#f6f0f4]">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="font-bold text-[#24171f] dark:text-[#f6f0f4] break-words">
                         {lg.admin} · {lg.action}
                       </span>
-                      <span className="text-[10px] text-[#766671] dark:text-[#a3959f]">
+                      <span className="text-[10px] text-[#766671] dark:text-[#a3959f] shrink-0">
                         {lg.at ? new Date(lg.at).toLocaleDateString() : ''}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[#766671] dark:text-[#a3959f]">
+                    <div className="text-[11px] text-[#766671] dark:text-[#a3959f] break-words">
                       Target: {lg.target} {lg.note ? `(${lg.note})` : ''}
                     </div>
                   </div>
@@ -2028,18 +2341,18 @@ export function AdminPanel({
           aria-modal="true"
           aria-label="Student Details"
         >
-          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#151016] border border-[rgba(90,40,75,0.18)] dark:border-[rgba(232,205,224,0.18)] shadow-2xl p-6 space-y-4 animate-sm-pop">
-            <div className="flex items-center justify-between pb-3 border-b border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.14)]">
-              <div>
-                <h3 className="text-lg font-extrabold text-[#24171f] dark:text-[#f6f0f4]">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#151016] border border-[rgba(90,40,75,0.18)] dark:border-[rgba(232,205,224,0.18)] shadow-2xl p-5 sm:p-6 space-y-4 animate-sm-pop">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.14)]">
+              <div className="min-w-0">
+                <h3 className="text-lg font-extrabold text-[#24171f] dark:text-[#f6f0f4] break-words">
                   {selectedStudent.name || selectedStudentDetail?.name || 'Student Detail'}
                 </h3>
-                <p className="text-xs text-[#766671] dark:text-[#a3959f] font-mono-nums">{selectedStudent.id}</p>
+                <p className="text-xs text-[#766671] dark:text-[#a3959f] font-mono-nums break-all">{selectedStudent.id}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedStudentId(null)}
-                className="p-1.5 rounded-lg text-[#766671] dark:text-[#a3959f] hover:bg-[#ecdfe8] dark:hover:bg-[#2a212b]"
+                className="p-1.5 rounded-lg shrink-0 text-[#766671] dark:text-[#a3959f] hover:bg-[#ecdfe8] dark:hover:bg-[#2a212b]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2097,7 +2410,7 @@ export function AdminPanel({
           aria-modal="true"
           aria-label="Revenue Report"
         >
-          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#151016] border border-[rgba(90,40,75,0.18)] dark:border-[rgba(232,205,224,0.18)] shadow-2xl p-6 space-y-4 animate-sm-pop">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#151016] border border-[rgba(90,40,75,0.18)] dark:border-[rgba(232,205,224,0.18)] shadow-2xl p-5 sm:p-6 space-y-4 animate-sm-pop">
             <div className="flex items-center justify-between pb-3 border-b border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.14)]">
               <h3 className="text-lg font-extrabold text-[#24171f] dark:text-[#f6f0f4]">
                 Monthly Revenue Breakdown

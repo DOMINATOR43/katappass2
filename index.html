@@ -13,12 +13,30 @@
     <link rel="apple-touch-icon" href="/assets/media/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script>
       try {
         var t = localStorage.getItem('sm') || 'dark';
         document.documentElement.dataset.theme = t;
         document.documentElement.classList.toggle('dark', t === 'dark');
+      } catch (e) {}
+      try {
+        var h = window.location.hash || '';
+        var s = window.location.search || '';
+        if (
+          window.opener &&
+          !window.opener.closed &&
+          (h.indexOf('access_token=') !== -1 ||
+            h.indexOf('error=') !== -1 ||
+            s.indexOf('code=') !== -1 ||
+            s.indexOf('error=') !== -1)
+        ) {
+          window.opener.postMessage(
+            { type: 'SM_SUPABASE_OAUTH', hash: h, search: s },
+            window.location.origin
+          );
+          window.close();
+        }
       } catch (e) {}
     </script>
   </head>

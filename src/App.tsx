@@ -34,13 +34,14 @@ import {
   type MockQuestion,
 } from './data/courses';
 import { getSfxEnabled, setSfxEnabled, playSfx } from './lib/sound';
-import { Navbar, type ActiveRoute } from './components/Navbar';
+import { Navbar, MobileBottomNav, type ActiveRoute, type PortalPanel } from './components/Navbar';
 import {
   ToastContainer,
   ConfirmPromptModal,
   PolicyModal,
   DemoNotFoundModal,
   AppNoticeModal,
+  AppDownloadModal,
   type ToastItem,
   type ToastTone,
   type DialogRequest,
@@ -62,6 +63,7 @@ import {
 } from './components/RoutineExamModals';
 import { StudentPortal } from './components/StudentPortal';
 import { AdminPanel } from './components/AdminPanel';
+import { StudyAssistant } from './components/StudyAssistant';
 
 function getDhakaTodayIso(): string {
   try {
@@ -78,6 +80,7 @@ export default function App() {
       ? 'admin'
       : 'student';
   });
+  const [activePanel, setActivePanel] = useState<PortalPanel>('home');
 
   // Theme & SFX
   const [darkMode, setDarkMode] = useState<boolean>(() => {
@@ -104,6 +107,7 @@ export default function App() {
   const [user, setUser] = useState<AppUser | null>(null);
   const [liveData, setLiveData] = useState<UserLiveData>(EMPTY_LIVE_DATA);
   const [syncState, setSyncState] = useState<'synced' | 'syncing' | 'error'>('synced');
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [frpbStatus, setFrpbStatus] = useState<FrpbStatus>({
     enrolled: false,
     blocked: false,
@@ -144,6 +148,7 @@ export default function App() {
   const [pendingPaymentMethod, setPendingPaymentMethod] = useState<'bKash' | 'Nagad' | null>(null);
   const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [appNoticeOpen, setAppNoticeOpen] = useState(false);
+  const [downloadModalOpen, setDownloadModalOpen] = useState(false);
 
   // Resume pending payment modal automatically after user completes login & profile gate
   useEffect(() => {
@@ -165,6 +170,16 @@ export default function App() {
     () => Object.values(subjects).reduce((sum, s) => sum + s.ch.length, 0),
     [subjects],
   );
+
+  const canAccessCourse = Boolean(user && frpbStatus.enrolled && !frpbStatus.blocked);
+
+  useEffect(() => {
+    if (!canAccessCourse) {
+      setCoursePlayer(null);
+      setRoutineOpen(false);
+      setExamModal(null);
+    }
+  }, [canAccessCourse]);
 
   // Public site loaders
   const refreshSitePublicData = useCallback(async () => {
@@ -202,6 +217,7 @@ export default function App() {
       const res = await syncUserLiveData(uid, localSnap);
       setLiveData(res.data);
       setSyncState(res.synced ? 'synced' : 'error');
+      setSyncError(res.synced ? null : res.error || null);
 
       const completed = Object.values(res.data['sm-vp2'] || {}).filter((v) => v === 1).length;
       const pct = totalChaptersCount ? Math.round((completed / totalChaptersCount) * 100) : 0;
@@ -359,6 +375,7 @@ export default function App() {
           setSyncState('syncing');
           void pushUserLiveData(user.id, next).then((res) => {
             setSyncState(res.ok ? 'synced' : 'error');
+            setSyncError(res.ok ? null : res.error || null);
           });
           const completed = Object.values(next['sm-vp2'] || {}).filter((v) => v === 1).length;
           const pct = totalChaptersCount ? Math.round((completed / totalChaptersCount) * 100) : 0;
@@ -412,6 +429,16 @@ export default function App() {
     }
   };
 
+  const handleSelectPanel = (panel: PortalPanel) => {
+    playSfx(panel === 'home' ? 'tap' : 'open');
+    setRoute('student');
+    setActivePanel(panel);
+    if (typeof window !== 'undefined') {
+      window.location.hash = '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleSaveProfileGate = (name: string, cls: string) => {
     handleUpdateLiveData((prev) => ({
       ...prev,
@@ -446,10 +473,10 @@ export default function App() {
   const activeSubject = coursePlayer ? subjects[coursePlayer.subjectKey] || null : null;
 
   return (
-    <div className="min-h-screen text-[#24171f] dark:text-[#f6f0f4] transition-colors">
+    <div className="min-h-screen w-full overflow-x-clip text-[#24171f] dark:text-[#f6f0f4] transition-colors">
       {/* Top Site Notice Banner */}
       {siteNotice && !noticeDismissed && (
-        <div className="bg-gradient-to-r from-[#6b3f62] via-[#90507d] to-[#6b3f62] text-white text-xs sm:text-sm font-semibold px-4 py-2 border-b border-white/10">
+        <div className="w-full bg-gradient-to-r from-[#6b3f62] via-[#90507d] to-[#6b3f62] text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 border-b border-white/10">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
             <button
               type="button"
@@ -477,11 +504,21 @@ export default function App() {
       {/* Navigation Bar */}
       <Navbar
         route={route}
+        activePanel={activePanel}
         onNavigateRoute={handleNavigateRoute}
+        onSelectPanel={handleSelectPanel}
         user={user}
         profileName={liveData['sm-prof']?.nm}
         avatarUrl={liveData['sm-prof']?.photo}
+        siteNotice={siteNotice}
+        dynamicClassesCount={dynamicClasses.length}
+        messages={messages}
+        onOpenNotice={() => {
+          playSfx('open');
+          setAppNoticeOpen(true);
+        }}
         onOpenAuth={() => {
+          playSfx('open');
           setPendingPaymentMethod(null);
           setAuthPromptMsg(undefined);
           setAuthModalOpen(true);
@@ -493,7 +530,7 @@ export default function App() {
       />
 
       {/* Main Content */}
-      <main>
+      <main className={`w-full min-w-0 ${route === 'student' ? 'pb-20 lg:pb-0' : ''}`}>
         {route === 'admin' ? (
           <AdminPanel
             onToast={showToast}
@@ -505,6 +542,8 @@ export default function App() {
           />
         ) : (
           <StudentPortal
+            activePanel={activePanel}
+            onSelectPanel={handleSelectPanel}
             user={user}
             subjects={subjects}
             liveData={liveData}
@@ -522,19 +561,78 @@ export default function App() {
             onSyncNow={() => user && void performLiveSync(user.id)}
             onUpdateLiveData={handleUpdateLiveData}
             onOpenAuth={(msg) => {
+              playSfx('open');
               setPendingPaymentMethod(null);
               setAuthPromptMsg(msg);
               setAuthModalOpen(true);
             }}
             onOpenCourse={(subjectKey, chapterIdx, videoIdx = 0) => {
+              if (!canAccessCourse) {
+                if (!user) {
+                  setPendingPaymentMethod(null);
+                  setAuthPromptMsg('ক্লাস দেখতে আগে লগইন এবং FRPB-27 ব্যাচে এনরোল করো।');
+                  setAuthModalOpen(true);
+                } else {
+                  setFrpbModalOpen(true);
+                }
+                return;
+              }
               setCoursePlayer({ subjectKey, chapterIdx, videoIdx });
             }}
-            onOpenRoutine={() => setRoutineOpen(true)}
-            onOpenExam={(title, questions) => setExamModal({ title, questions })}
-            onOpenFrpbEnroll={() => setFrpbModalOpen(true)}
-            onOpenPayment={(method) => setPaymentMethod(method)}
-            onOpenDashboard={() => setDashboardOpen(true)}
-            onOpenPolicy={(p) => setPolicyModal(p)}
+            onOpenRoutine={() => {
+              if (!canAccessCourse) {
+                if (!user) {
+                  setAuthPromptMsg('ক্লাস রুটিন দেখতে আগে লগইন ও এনরোল করো।');
+                  setAuthModalOpen(true);
+                } else {
+                  setFrpbModalOpen(true);
+                }
+                return;
+              }
+              setRoutineOpen(true);
+            }}
+            onOpenExam={(title, questions) => {
+              if (!canAccessCourse) {
+                if (!user) {
+                  setAuthPromptMsg('মক এক্সাম দিতে আগে লগইন ও এনরোল করো।');
+                  setAuthModalOpen(true);
+                } else {
+                  setFrpbModalOpen(true);
+                }
+                return;
+              }
+              setExamModal({ title, questions });
+            }}
+            onOpenFrpbEnroll={() => {
+              if (!user) {
+                playSfx('lock');
+                setPendingPaymentMethod(null);
+                setAuthPromptMsg('অ্যাক্সেস কোড দিতে হলে আগে লগইন করো।');
+                setAuthModalOpen(true);
+                return;
+              }
+              playSfx('open');
+              setFrpbModalOpen(true);
+            }}
+            onOpenPayment={(method) => {
+              if (!user) {
+                playSfx('lock');
+                setPendingPaymentMethod(method);
+                setAuthPromptMsg(`${method} দিয়ে এনরোল করতে আগে লগইন করো — লগইন শেষেই পেমেন্ট ফর্ম খুলে যাবে।`);
+                setAuthModalOpen(true);
+                return;
+              }
+              playSfx('open');
+              setPaymentMethod(method);
+            }}
+            onOpenDashboard={() => {
+              playSfx('open');
+              setDashboardOpen(true);
+            }}
+            onOpenPolicy={(p) => {
+              playSfx('open');
+              setPolicyModal(p);
+            }}
             onRefreshReviews={() => void refreshSitePublicData()}
             onRefreshMessages={() => user && void refreshStudentCollections(user.id)}
             onOpenAdmin={() => handleNavigateRoute('admin')}
@@ -542,6 +640,10 @@ export default function App() {
             onOpenNotice={() => {
               playSfx('open');
               setAppNoticeOpen(true);
+            }}
+            onOpenDownload={() => {
+              playSfx('open');
+              setDownloadModalOpen(true);
             }}
             onToast={showToast}
           />
@@ -575,7 +677,7 @@ export default function App() {
       />
 
       <CoursePlayerModal
-        subject={activeSubject}
+        subject={canAccessCourse ? activeSubject : null}
         initialChapterIndex={coursePlayer?.chapterIdx ?? null}
         initialVideoIndex={coursePlayer?.videoIdx ?? 0}
         user={user}
@@ -583,6 +685,7 @@ export default function App() {
         onClose={() => setCoursePlayer(null)}
         onUpdateLiveData={handleUpdateLiveData}
         onLaunchExam={(chTitle) => {
+          if (!canAccessCourse) return;
           const qs = parseChapterExam(chTitle) || generateRandomMockQuiz();
           setExamModal({ title: `${chTitle} — Exam`, questions: qs });
         }}
@@ -593,25 +696,39 @@ export default function App() {
       />
 
       <RoutineModal
-        open={routineOpen}
+        open={canAccessCourse && routineOpen}
         todayIso={getDhakaTodayIso()}
         onClose={() => setRoutineOpen(false)}
         onToast={showToast}
       />
 
       <TimedExamModal
-        open={!!examModal}
+        open={canAccessCourse && !!examModal}
         title={examModal?.title || 'Mock Exam'}
         questions={examModal?.questions || []}
         onClose={() => setExamModal(null)}
+        onRecordExam={(attempt) => {
+          handleUpdateLiveData((prev) => ({
+            ...prev,
+            'sm-exams': [...(prev['sm-exams'] || []), attempt].slice(-30),
+          }));
+        }}
       />
 
       <FrpbEnrollModal
-        open={frpbModalOpen}
+        open={Boolean(user && frpbModalOpen)}
         isOpenForEnrollment={frpbStatus.open}
         onClose={() => setFrpbModalOpen(false)}
         onEnrolled={() => user && void refreshStudentCollections(user.id)}
-        onGoToPayment={() => setPaymentMethod('bKash')}
+        onGoToPayment={() => {
+          if (!user) {
+            setPendingPaymentMethod('bKash');
+            setAuthPromptMsg('এনরোল করতে আগে লগইন করো।');
+            setAuthModalOpen(true);
+            return;
+          }
+          setPaymentMethod('bKash');
+        }}
         onToast={showToast}
       />
 
@@ -637,6 +754,7 @@ export default function App() {
         liveData={liveData}
         payments={payments}
         syncState={syncState}
+        syncError={syncError}
         frpbEnrolled={frpbStatus.enrolled}
         onClose={() => setDashboardOpen(false)}
         onSaveProfile={handleSaveDashboardProfile}
@@ -651,9 +769,25 @@ export default function App() {
         user={user}
         frpbOpen={frpbStatus.open}
         onClose={() => setDemoModalOpen(false)}
-        onOpenEnroll={() => setFrpbModalOpen(true)}
-        onOpenPayment={() => setPaymentMethod('bKash')}
+        onOpenEnroll={() => {
+          if (!user) {
+            setAuthPromptMsg('অ্যাক্সেস কোড দিতে হলে আগে লগইন করো।');
+            setAuthModalOpen(true);
+            return;
+          }
+          setFrpbModalOpen(true);
+        }}
+        onOpenPayment={() => {
+          if (!user) {
+            setPendingPaymentMethod('bKash');
+            setAuthPromptMsg('কোর্সে এনরোল করতে আগে লগইন করো — লগইন শেষেই পেমেন্ট ফর্ম খুলে যাবে।');
+            setAuthModalOpen(true);
+            return;
+          }
+          setPaymentMethod('bKash');
+        }}
         onOpenAuth={(msg) => {
+          setPendingPaymentMethod(null);
           setAuthPromptMsg(msg);
           setAuthModalOpen(true);
         }}
@@ -664,14 +798,54 @@ export default function App() {
         noticeText={siteNotice}
         basePrice={basePrice}
         onClose={() => setAppNoticeOpen(false)}
-        onOpenPayment={() => setPaymentMethod('bKash')}
-        onGoToStore={() => handleNavigateRoute('student', 'store')}
+        onOpenPayment={() => {
+          if (!user) {
+            setPendingPaymentMethod('bKash');
+            setAuthPromptMsg('কোর্সে এনরোল করতে আগে লগইন করো — লগইন শেষেই পেমেন্ট ফর্ম খুলে যাবে।');
+            setAuthModalOpen(true);
+            return;
+          }
+          setPaymentMethod('bKash');
+        }}
+        onGoToStore={() => handleSelectPanel('store')}
+        onOpenDownload={() => {
+          playSfx('open');
+          setDownloadModalOpen(true);
+        }}
+      />
+
+      <AppDownloadModal
+        open={downloadModalOpen}
+        onClose={() => setDownloadModalOpen(false)}
+        onToast={showToast}
       />
 
       <ConfirmPromptModal
         request={dialogRequest}
         onClose={() => setDialogRequest(null)}
       />
+
+      {route === 'student' && (
+        <StudyAssistant studentName={liveData['sm-prof']?.nm || user?.name} />
+      )}
+
+      {route === 'student' && (
+        <MobileBottomNav
+          activePanel={activePanel}
+          onSelectPanel={handleSelectPanel}
+          isLoggedIn={Boolean(user)}
+          onOpenAccount={() => {
+            playSfx('open');
+            if (user) {
+              setDashboardOpen(true);
+            } else {
+              setPendingPaymentMethod(null);
+              setAuthPromptMsg(undefined);
+              setAuthModalOpen(true);
+            }
+          }}
+        />
+      )}
 
       <ToastContainer
         toasts={toasts}

@@ -32,6 +32,7 @@
     scroll-behavior: smooth;
     scroll-padding-top: 84px;
     font-family: var(--font-sans);
+    overflow-x: clip;
   }
 
   body {
@@ -40,9 +41,15 @@
     background-image:
       radial-gradient(640px 420px at 88% 6%, rgba(213, 163, 198, 0.28), transparent 64%),
       radial-gradient(520px 380px at 10% 85%, rgba(144, 80, 125, 0.12), transparent 65%);
-    background-attachment: fixed;
+    background-attachment: scroll;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  @media (min-width: 768px) {
+    body {
+      background-attachment: fixed;
+    }
   }
 
   :root.dark body {
@@ -323,6 +330,81 @@
 
   .sm-card-lift:hover {
     transform: translateY(-4px);
+  }
+
+  .font-teacher-display {
+    font-family: "Playfair Display", "Hind Siliguri", Georgia, serif;
+    letter-spacing: 0.015em;
+  }
+
+  .sm-golden-glow {
+    background: linear-gradient(115deg, #f9d976 0%, #fff2b2 35%, #f6c453 68%, #ffd875 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 10px rgba(246, 196, 83, 0.45));
+    animation: sm-demo-shimmer 4.5s linear infinite;
+  }
+
+  .sm-golden-subglow {
+    color: #ffe7a8;
+    text-shadow: 0 0 12px rgba(246, 196, 83, 0.38);
+  }
+
+  .animate-sm-float-delayed {
+    animation: sm-float 4.6s ease-in-out infinite;
+    animation-delay: -2.3s;
+  }
+
+  @keyframes sm-icon-orbit {
+    0%, 100% {
+      transform: translateY(0) rotate(0deg) scale(1);
+    }
+    50% {
+      transform: translateY(-4px) rotate(4deg) scale(1.06);
+    }
+  }
+
+  .animate-sm-icon-orbit {
+    animation: sm-icon-orbit 3.6s ease-in-out infinite;
+  }
+
+  @keyframes sm-gold-pulse {
+    0%, 100% {
+      box-shadow: 0 0 0 0 rgba(246, 196, 83, 0.25);
+      transform: scale(1);
+    }
+    50% {
+      box-shadow: 0 0 0 8px rgba(246, 196, 83, 0);
+      transform: scale(1.025);
+    }
+  }
+
+  .animate-sm-gold-pulse {
+    animation: sm-gold-pulse 2.2s ease-in-out infinite;
+  }
+
+  .sm-routine-title {
+    font-family: "Playfair Display", "Hind Siliguri", Georgia, serif;
+    background: linear-gradient(100deg, #f6c453 18%, #fff6d6 42%, #d5a3c6 66%, #f6c453 88%);
+    background-size: 240% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: sm-demo-shimmer 4.2s linear infinite;
+  }
+
+  .sm-routine-conic {
+    background: conic-gradient(
+      from 0deg,
+      #6b3f62 0deg,
+      #f6c453 55deg,
+      #90507d 120deg,
+      #24171f 195deg,
+      #d5a3c6 265deg,
+      #6b3f62 360deg
+    );
   }
 }
 

@@ -1,4 +1,9 @@
-import { getAuthHeaders, SUPABASE_URL } from './supabase';
+import {
+  getAuthHeaders,
+  resilientSupabaseFetch,
+  SUPABASE_ANON_KEY,
+  SUPABASE_URL,
+} from './supabase';
 
 export const ADMIN_PHONE = '01962538556';
 
@@ -98,12 +103,35 @@ export function normalizeBdDigits(v: string): string {
 
 async function callRpc<T>(fnName: string, body: Record<string, unknown>): Promise<T> {
   const headers = await getAuthHeaders();
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-  });
-  const data = await res.json();
+  const payload = JSON.stringify(body);
+  const url = `${SUPABASE_URL}/rest/v1/rpc/${fnName}`;
+
+  let res: Response;
+  try {
+    res = await resilientSupabaseFetch(url, {
+      method: 'POST',
+      headers,
+      body: payload,
+    });
+  } catch {
+    // Retry once without student Bearer header in case stale auth token triggered browser/gateway rejection
+    try {
+      res = await resilientSupabaseFetch(url, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: payload,
+      });
+    } catch {
+      throw new Error(
+        'সার্ভারের সাথে সংযোগ ব্যর্থ হয়েছে (Failed to fetch)। ইন্টারনেট/DNS চেক করে পেজটি রিলোড দিয়ে আবার চেষ্টা করো।',
+      );
+    }
+  }
+
+  const data = await res.json().catch(() => null);
   if (!res.ok) {
     throw new Error(data?.message || `HTTP ${res.status} calling ${fnName}`);
   }

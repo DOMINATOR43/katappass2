@@ -522,6 +522,31 @@ export const ROUTINE = {
   ] as Array<[string, string, string, string]>,
 };
 
+const BN_MONTH_SHORT = [
+  'জানু',
+  'ফেব্রু',
+  'মার্চ',
+  'এপ্রিল',
+  'মে',
+  'জুন',
+  'জুলাই',
+  'আগস্ট',
+  'সেপ্টে',
+  'অক্টো',
+  'নভে',
+  'ডিসে',
+];
+
+export function formatRoutineDateBn(isoDate: string): { day: string; mon: string } {
+  const parts = isoDate.split('-');
+  const m = Math.max(0, Math.min(11, Number(parts[1] || 1) - 1));
+  const d = Number(parts[2] || 1);
+  return {
+    day: toBanglaDigits(d),
+    mon: BN_MONTH_SHORT[m] || '',
+  };
+}
+
 export const PRACTICE_SHEETS = [
   { sub: 'পদার্থবিজ্ঞান', ch: 'অধ্যায় ৩', cq: 25, mcq: 15 },
   { sub: 'রসায়ন', ch: 'অধ্যায় ২', cq: 30, mcq: 15 },

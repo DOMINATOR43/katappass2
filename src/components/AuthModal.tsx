@@ -117,7 +117,12 @@ export function AuthModal({ open, promptMessage, onClose, onToast }: AuthModalPr
     );
 
     setLoading(true);
-    const callbackUrl = `${window.location.origin}/auth-callback.html`;
+    const isStandalone = Boolean(
+      (window as unknown as { __SM_STANDALONE__?: boolean }).__SM_STANDALONE__,
+    );
+    const callbackUrl = isStandalone
+      ? window.location.href.split('#')[0].split('?')[0]
+      : `${window.location.origin}/auth-callback.html`;
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {

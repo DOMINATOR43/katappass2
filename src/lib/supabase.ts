@@ -1,16 +1,62 @@
 import { createClient, type User } from '@supabase/supabase-js';
 
-export const SUPABASE_URL =
-  import.meta.env.VITE_SUPABASE_URL || 'https://uwwkkefgovnrtezzljei.supabase.co';
-export const SUPABASE_ANON_KEY =
+export const SUPABASE_URL = (
+  import.meta.env.VITE_SUPABASE_URL || 'https://uwwkkefgovnrtezzljei.supabase.co'
+)
+  .trim()
+  .replace(/\.supabase\.com(\/|$)/i, '.supabase.co$1')
+  .replace(/\/+$/, '');
+export const SUPABASE_ANON_KEY = (
   import.meta.env.VITE_SUPABASE_ANON_KEY ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV3d2trZWZnb3ZucnRlenpsamVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NjMyODcsImV4cCI6MjExMzQzOTI4N30.kxo0iv9Iw2A445L8hB52sqv-IxxvWGhEdJebEwdCTaM';
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV3d2trZWZnb3ZucnRlenpsamVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NjMyODcsImV4cCI6MjExMzQzOTI4N30.kxo0iv9Iw2A445L8hB52sqv-IxxvWGhEdJebEwdCTaM'
+).trim();
+
+export async function resilientSupabaseFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  const urlStr =
+    typeof input === 'string'
+      ? input
+      : input instanceof URL
+        ? input.toString()
+        : input.url;
+
+  try {
+    return await fetch(input, init);
+  } catch (directErr) {
+    const isStandalone =
+      typeof window !== 'undefined' &&
+      Boolean((window as unknown as { __SM_STANDALONE__?: boolean }).__SM_STANDALONE__);
+    if (!isStandalone && typeof window !== 'undefined' && urlStr.startsWith(SUPABASE_URL)) {
+      const proxyUrl = `/api/supabase${urlStr.slice(SUPABASE_URL.length)}`;
+      if (input instanceof Request) {
+        const cloned = input.clone();
+        const bodyBuf =
+          !['GET', 'HEAD'].includes(cloned.method.toUpperCase())
+            ? await cloned.arrayBuffer()
+            : undefined;
+        return fetch(proxyUrl, {
+          method: cloned.method,
+          headers: cloned.headers,
+          body: bodyBuf,
+          signal: init?.signal ?? cloned.signal,
+        });
+      }
+      return fetch(proxyUrl, init);
+    }
+    throw directErr;
+  }
+}
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
+  },
+  global: {
+    fetch: resilientSupabaseFetch,
   },
 });
 
@@ -43,6 +89,14 @@ export interface LastWatched {
   i: number;
 }
 
+export interface ExamAttempt {
+  title: string;
+  score: number;
+  total: number;
+  pct: number;
+  at: number;
+}
+
 export interface UserLiveData {
   'sm-vp2': Record<string, number>;
   'sm-last2': LastWatched | null;
@@ -51,6 +105,9 @@ export interface UserLiveData {
   'sm-study': Record<string, string>;
   'sm-ps': number[];
   'sm-eid': string | null;
+  'sm-bm': Record<string, number>;
+  'sm-notes': Record<string, string>;
+  'sm-exams': ExamAttempt[];
 }
 
 export const EMPTY_LIVE_DATA: UserLiveData = {
@@ -61,6 +118,9 @@ export const EMPTY_LIVE_DATA: UserLiveData = {
   'sm-study': {},
   'sm-ps': [],
   'sm-eid': null,
+  'sm-bm': {},
+  'sm-notes': {},
+  'sm-exams': [],
 };
 
 export interface FrpbStatus {
@@ -138,8 +198,13 @@ export function getDeviceId(): string {
 }
 
 export async function getAuthHeaders(): Promise<Record<string, string>> {
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
+  let token: string | undefined;
+  try {
+    const { data } = await supabase.auth.getSession();
+    token = data.session?.access_token;
+  } catch {
+    token = undefined;
+  }
   return {
     apikey: SUPABASE_ANON_KEY,
     'Content-Type': 'application/json',
@@ -149,7 +214,7 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
 
 export async function fetchSiteNotice(): Promise<string | null> {
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/site_notice`, {
+    const res = await resilientSupabaseFetch(`${SUPABASE_URL}/rest/v1/rpc/site_notice`, {
       method: 'POST',
       headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
       body: '{}',
@@ -259,6 +324,20 @@ export function mergeLiveValue<T>(a: T, b: T): T {
   if (b == null) return a;
   if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b) as T;
   if (Array.isArray(a) && Array.isArray(b)) {
+    const isObjArray = [...a, ...b].some((x) => x && typeof x === 'object');
+    if (isObjArray) {
+      const seen = new Set<string>();
+      const out: unknown[] = [];
+      for (const item of [...a, ...b]) {
+        const rec = item as { at?: number; title?: string };
+        const key = `${rec?.at ?? ''}:${rec?.title ?? JSON.stringify(item)}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push(item);
+        }
+      }
+      return out.slice(-30) as T;
+    }
     return Array.from(new Set([...a, ...b])) as T;
   }
   if (typeof a === 'object' && typeof b === 'object') {
@@ -282,6 +361,9 @@ const LIVE_KEYS: (keyof UserLiveData)[] = [
   'sm-study',
   'sm-ps',
   'sm-eid',
+  'sm-bm',
+  'sm-notes',
+  'sm-exams',
 ];
 
 export function readLocalLiveData(userId: string): UserLiveData {
@@ -303,6 +385,9 @@ export function readLocalLiveData(userId: string): UserLiveData {
     'sm-study': get('sm-study') || {},
     'sm-ps': get('sm-ps') || [],
     'sm-eid': get('sm-eid') || null,
+    'sm-bm': get('sm-bm') || {},
+    'sm-notes': get('sm-notes') || {},
+    'sm-exams': get('sm-exams') || [],
   };
 }
 
@@ -319,6 +404,44 @@ export function writeLocalLiveData(userId: string, data: UserLiveData): void {
   }
 }
 
+async function writeProgressRow(
+  userId: string,
+  data: UserLiveData,
+  rowKnownToExist?: boolean,
+): Promise<{ ok: boolean; error?: string }> {
+  // Prefer explicit update/insert to satisfy stricter RLS policies
+  if (rowKnownToExist === true) {
+    const upd = await supabase.from('progress').update({ data }).eq('user_id', userId);
+    if (!upd.error) return { ok: true };
+  } else if (rowKnownToExist === false) {
+    const ins = await supabase.from('progress').insert({ user_id: userId, data });
+    if (!ins.error) return { ok: true };
+  }
+
+  const up = await supabase
+    .from('progress')
+    .upsert({ user_id: userId, data }, { onConflict: 'user_id' });
+  if (!up.error) return { ok: true };
+
+  // Final fallback: check existence and update/insert individually
+  const check = await supabase
+    .from('progress')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (check.error) {
+    return { ok: false, error: `${check.error.message} (${check.error.code || 'err'})` };
+  }
+  if (check.data) {
+    const upd = await supabase.from('progress').update({ data }).eq('user_id', userId);
+    if (!upd.error) return { ok: true };
+    return { ok: false, error: `${upd.error.message} (${upd.error.code || 'err'})` };
+  }
+  const ins = await supabase.from('progress').insert({ user_id: userId, data });
+  if (!ins.error) return { ok: true };
+  return { ok: false, error: `${ins.error.message} (${ins.error.code || 'err'})` };
+}
+
 export async function syncUserLiveData(
   userId: string,
   localData: UserLiveData,
@@ -331,8 +454,13 @@ export async function syncUserLiveData(
       .eq('user_id', userId)
       .maybeSingle();
     if (res.error) {
-      return { data: localData, synced: false, error: res.error.message };
+      return {
+        data: localData,
+        synced: false,
+        error: `${res.error.message} (${res.error.code || 'select'})`,
+      };
     }
+    const rowExists = Boolean(res.data);
     const cloud = ((res.data?.data as Partial<UserLiveData>) || {}) as Partial<UserLiveData>;
     let lastSnapshot: Partial<UserLiveData> = {};
     try {
@@ -358,11 +486,9 @@ export async function syncUserLiveData(
     writeLocalLiveData(userId, merged);
 
     if (JSON.stringify(merged) !== JSON.stringify(cloud)) {
-      const up = await supabase
-        .from('progress')
-        .upsert({ user_id: userId, data: merged });
-      if (up.error) {
-        return { data: merged, synced: false, error: up.error.message };
+      const writeRes = await writeProgressRow(userId, merged, rowExists);
+      if (!writeRes.ok) {
+        return { data: merged, synced: false, error: writeRes.error };
       }
     }
 
@@ -389,8 +515,8 @@ export async function pushUserLiveData(
   writeLocalLiveData(userId, data);
   try {
     const safeId = userId.replace(/[^\w.+@-]/g, '_');
-    const up = await supabase.from('progress').upsert({ user_id: userId, data });
-    if (up.error) return { ok: false, error: up.error.message };
+    const writeRes = await writeProgressRow(userId, data);
+    if (!writeRes.ok) return { ok: false, error: writeRes.error };
     try {
       localStorage.setItem(`sm-sync@${safeId}`, JSON.stringify(data));
     } catch {

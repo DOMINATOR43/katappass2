@@ -15,9 +15,11 @@ import {
   Camera,
   Cloud,
   AlertTriangle,
+  Award,
 } from 'lucide-react';
 import {
   ROUTINE,
+  formatRoutineDateBn,
   toBanglaDigits,
   type MockQuestion,
 } from '../data/courses';
@@ -26,10 +28,12 @@ import {
   enrollFrpb,
   submitPayment,
   type AppUser,
+  type ExamAttempt,
   type StudentPayment,
   type UserLiveData,
   type UserProfileData,
 } from '../lib/supabase';
+import { downloadCompletionCertificate } from '../lib/certificate';
 import { playSfx } from '../lib/sound';
 import type { ToastTone } from './UiPrimitives';
 
@@ -53,59 +57,171 @@ export function RoutineModal({
 
   useEffect(() => {
     if (!open) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = 1080;
-    canvas.height = 900;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    let active = true;
 
-    const grad = ctx.createLinearGradient(0, 0, 1080, 900);
-    grad.addColorStop(0, '#171016');
-    grad.addColorStop(1, '#2a212b');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 1080, 900);
+    const renderRoutineCanvas = async () => {
+      try {
+        if (document.fonts?.ready) {
+          await document.fonts.ready;
+        }
+      } catch {
+        // ignore font wait errors
+      }
+      if (!active) return;
 
-    ctx.fillStyle = '#d9a7ca';
-    ctx.font = 'bold 24px sans-serif';
-    ctx.fillText('SAMIUL METHODS · FRPB-27', 60, 74);
+      const rows = ROUTINE.rows;
+      const W = 1200;
+      const H = 310 + rows.length * 108;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
 
-    ctx.fillStyle = '#f6f0f4';
-    ctx.font = 'bold 42px sans-serif';
-    ctx.fillText('Weekly Class Routine', 60, 128);
+      const displayFont = '"Playfair Display", "Hind Siliguri", Georgia, serif';
+      const bodyFont = '"Hind Siliguri", "Plus Jakarta Sans", sans-serif';
 
-    ctx.fillStyle = '#a3959f';
-    ctx.font = '22px sans-serif';
-    ctx.fillText(`Class Upload Time: ${ROUTINE.time}`, 60, 168);
+      // Velvet Plum Backdrop Gradient
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#361930');
+      bg.addColorStop(0.55, '#190d18');
+      bg.addColorStop(1, '#0d070c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
 
-    let y = 215;
-    ROUTINE.rows.forEach(([dt, sub, topic, teacher], idx) => {
-      const isToday = dt === todayIso;
-      ctx.fillStyle = isToday ? 'rgba(213, 163, 198, 0.16)' : 'rgba(255,255,255,0.05)';
-      ctx.fillRect(60, y, 960, 82);
-      ctx.strokeStyle = isToday ? '#d5a3c6' : 'rgba(232,205,224,0.18)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(60, y, 960, 82);
+      // Soft Top Radial Rose-Gold Glow
+      const rad = ctx.createRadialGradient(W / 2, 40, 20, W / 2, 110, 560);
+      rad.addColorStop(0, 'rgba(213, 163, 198, 0.28)');
+      rad.addColorStop(0.55, 'rgba(246, 196, 83, 0.08)');
+      rad.addColorStop(1, 'transparent');
+      ctx.fillStyle = rad;
+      ctx.fillRect(0, 0, W, 320);
 
-      ctx.fillStyle = '#d9a7ca';
-      ctx.font = 'bold 20px monospace';
-      ctx.fillText(dt, 84, y + 36);
+      // Outer Champagne-Gold Hairline Border
+      ctx.strokeStyle = 'rgba(246, 196, 83, 0.45)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(14, 14, W - 28, H - 28, 28);
+      ctx.stroke();
 
-      ctx.fillStyle = '#f6f0f4';
-      ctx.font = 'bold 22px sans-serif';
-      ctx.fillText(`${sub} — ${topic}`, 255, y + 36);
+      const drawBox = (x: number, y: number, w: number, h: number, fill: string | CanvasGradient, r = 18) => {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+      };
 
-      ctx.fillStyle = '#a3959f';
-      ctx.font = '18px sans-serif';
-      ctx.fillText(`Instructor: ${teacher}`, 255, y + 66);
+      const drawText = (
+        str: string,
+        x: number,
+        y: number,
+        size: number,
+        color: string,
+        fontFamily = bodyFont,
+        weight = '700',
+        maxW?: number,
+      ) => {
+        ctx.fillStyle = color;
+        ctx.font = `${weight} ${size}px ${fontFamily}`;
+        if (maxW) ctx.fillText(str, x, y, maxW);
+        else ctx.fillText(str, x, y);
+      };
 
-      ctx.fillStyle = '#8d6c88';
-      ctx.font = 'bold 18px sans-serif';
-      ctx.fillText(`#${idx + 1}`, 970, y + 48);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
 
-      y += 94;
-    });
+      drawText('PREMIUM BATCH · SSC 27 · SAMIUL METHODS', W / 2, 54, 21, '#e8cde0', bodyFont, '700');
+      drawText('FINAL REVISION', W / 2, 112, 68, '#f6c453', displayFont, '800');
+      drawText(`ক্লাস রুটিন · আপলোডের সময়: ${ROUTINE.time}`, W / 2, 174, 28, '#f6f0f4', bodyFont, '700');
 
-    setPngUrl(canvas.toDataURL('image/png'));
+      // Subtle Divider Line
+      ctx.strokeStyle = 'rgba(246, 196, 83, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(120, 214);
+      ctx.lineTo(W - 120, 214);
+      ctx.stroke();
+
+      rows.forEach(([dt, sub, ch, teacher], idx) => {
+        const y = 246 + idx * 108;
+        const even = idx % 2 === 1;
+        const isToday = dt === todayIso;
+        const ink = even ? '#24171f' : '#f6f0f4';
+        const subInk = even ? '#5b4553' : '#e8cde0';
+
+        drawBox(44, y, W - 88, 92, even ? '#fdf4f8' : 'rgba(255, 255, 255, 0.08)', 20);
+        if (isToday) {
+          ctx.strokeStyle = '#f6c453';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(44, y, W - 88, 92, 20);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = even ? 'rgba(144, 80, 125, 0.24)' : 'rgba(232, 205, 224, 0.18)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(44, y, W - 88, 92, 20);
+          ctx.stroke();
+        }
+
+        // Gold Date Box
+        const dateGrad = ctx.createLinearGradient(56, y + 9, 170, y + 83);
+        dateGrad.addColorStop(0, '#f9d976');
+        dateGrad.addColorStop(1, '#e6a82e');
+        drawBox(56, y + 9, 114, 74, dateGrad, 14);
+        const { day, mon } = formatRoutineDateBn(dt);
+        drawText(day, 113, y + 34, 32, '#1d0f19', bodyFont, '800');
+        drawText(mon, 113, y + 66, 20, '#361930', bodyFont, '700');
+
+        // Subject Name
+        drawText(sub, 355, y + 46, 28, ink, bodyFont, '800', 310);
+
+        // Chapter (Wrapped max 2 lines)
+        const chText = ch || 'কোনো ক্লাস নেই';
+        ctx.font = `700 24px ${bodyFont}`;
+        const words = chText.split(' ');
+        const lines: string[] = [''];
+        words.forEach((w) => {
+          const cur = lines[lines.length - 1];
+          const next = (cur ? `${cur} ${w}` : w).trim();
+          if (ctx.measureText(next).width > 395 && cur) lines.push(w);
+          else lines[lines.length - 1] = next;
+        });
+        lines.slice(0, 2).forEach((ln, k, arr) => {
+          drawText(
+            ln,
+            730,
+            y + 46 + (k - (arr.length - 1) / 2) * 30,
+            24,
+            subInk,
+            bodyFont,
+            '700',
+            395,
+          );
+        });
+
+        // Teacher Name
+        drawText(
+          isToday ? `${teacher || '-'} · আজ` : teacher || '-',
+          1048,
+          y + 46,
+          25,
+          isToday ? (even ? '#90507d' : '#f6c453') : ink,
+          bodyFont,
+          '700',
+          190,
+        );
+      });
+
+      if (active) {
+        setPngUrl(canvas.toDataURL('image/png'));
+      }
+    };
+
+    void renderRoutineCanvas();
+    return () => {
+      active = false;
+    };
   }, [open, todayIso]);
 
   if (!open) return null;
@@ -115,79 +231,71 @@ export function RoutineModal({
     playSfx('copy');
     const a = document.createElement('a');
     a.href = pngUrl;
-    a.download = 'samiul-methods-routine.png';
+    a.download = 'FRPB-27-Routine.png';
     a.click();
-    onToast('রুটিন PNG ডাউনলোড শুরু হয়েছে।', 'success');
+    onToast('রুটিন PNG ডাউনলোড শুরু হয়েছে!', 'success');
   };
 
   return (
     <div
-      className="fixed inset-0 z-[75] bg-[#0d0a0e]/80 backdrop-blur-sm flex items-center justify-center p-4 animate-sm-fade"
+      className="fixed inset-0 z-[75] bg-[#0d0a0e]/88 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 animate-sm-fade"
       role="dialog"
       aria-modal="true"
-      aria-label="Class Routine"
+      aria-label="রুটিন প্রিভিউ ও ডাউনলোড"
+      onClick={onClose}
     >
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#151016] border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.16)] shadow-2xl p-6 animate-sm-pop">
-        <div className="flex items-center justify-between gap-4 pb-4 mb-5 border-b border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.14)]">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl bg-[#151016] border border-[rgba(246,196,83,0.28)] shadow-2xl p-4 sm:p-6 space-y-4 animate-sm-pop"
+      >
+        <div className="flex items-center justify-between gap-4 pb-3 border-b border-[rgba(232,205,224,0.14)]">
           <div className="flex items-center gap-2.5">
-            <Calendar className="w-5 h-5 text-[#90507d] dark:text-[#d9a7ca]" />
+            <div className="w-9 h-9 rounded-xl bg-[#2a212b] text-[#f6c453] flex items-center justify-center">
+              <Calendar className="w-4 h-4" />
+            </div>
             <div>
-              <h3 className="text-lg font-extrabold text-[#24171f] dark:text-[#f6f0f4]">
-                FRPB-27 ক্লাস রুটিন
+              <h3 className="text-base sm:text-lg font-extrabold text-[#f6f0f4]">
+                FRPB-27 ক্লাস রুটিন প্রিভিউ
               </h3>
-              <p className="text-xs text-[#766671] dark:text-[#a3959f]">
-                আপলোডের সময়: {ROUTINE.time}
+              <p className="text-xs text-[#a3959f]">
+                আপলোডের সময়: {ROUTINE.time} · High-Resolution Routine Card
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#766671] dark:text-[#a3959f] hover:bg-[#ecdfe8] dark:hover:bg-[#2a212b] transition-colors"
-            aria-label="Close routine"
+            className="p-2 rounded-xl text-[#a3959f] hover:bg-[#2a212b] hover:text-white transition-colors"
+            aria-label="বন্ধ করো"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="space-y-2.5 mb-6">
-          {ROUTINE.rows.map(([dt, sub, topic, teacher], idx) => {
-            const isToday = dt === todayIso;
-            return (
-              <div
-                key={dt}
-                style={{ '--stagger': idx } as React.CSSProperties}
-                className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-sm-stagger sm-card-lift ${
-                  isToday
-                    ? 'bg-[#ecdfe8] dark:bg-[#2a212b] border-[#90507d]/45 dark:border-[#d5a3c6]/45'
-                    : 'bg-[#f4eef2]/75 dark:bg-[#0d0a0e]/60 border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.12)]'
-                }`}
-              >
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#90507d] dark:text-[#d9a7ca] font-mono-nums">
-                    <span>{dt}</span>
-                    {isToday && <span>· আজকের ক্লাস</span>}
-                  </div>
-                  <div className="font-bold text-sm text-[#24171f] dark:text-[#f6f0f4]">
-                    {sub} — {topic}
-                  </div>
-                </div>
-                <span className="text-xs font-semibold text-[#766671] dark:text-[#a3959f] shrink-0">
-                  {teacher}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+        {/* Rendered Plum-Gold Routine PNG Preview */}
+        {pngUrl ? (
+          <div className="rounded-2xl overflow-hidden border border-[rgba(246,196,83,0.22)] bg-[#0d070c]">
+            <img
+              src={pngUrl}
+              alt="FRPB-27 Class Routine"
+              className="w-full h-auto block"
+            />
+          </div>
+        ) : (
+          <div className="py-16 text-center text-sm text-[#a3959f]">
+            রুটিন প্রিভিউ তৈরি হচ্ছে...
+          </div>
+        )}
 
-        <div className="flex items-center justify-between gap-3 pt-4 border-t border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.14)]">
-          <span className="text-xs text-[#766671] dark:text-[#a3959f]">
-            ফোনে সেভ করে রাখো
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <span className="text-xs text-[#a3959f]">
+            ফোনে বা পিসিতে সেভ করে রাখো
           </span>
           <button
             type="button"
             onClick={handleDownload}
-            className="sm-btn-sheen inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] text-sm font-bold transition-all active:scale-[0.98]"
+            disabled={!pngUrl}
+            className="sm-btn-sheen inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#f9d976] via-[#f6c453] to-[#d99b38] text-[#1d0f19] text-sm font-extrabold transition-all active:scale-[0.98] disabled:opacity-50"
           >
             <Download className="w-4 h-4" />
             <span>Download Routine (PNG)</span>
@@ -203,20 +311,24 @@ export function TimedExamModal({
   title,
   questions,
   onClose,
+  onRecordExam,
 }: {
   open: boolean;
   title: string;
   questions: MockQuestion[];
   onClose: () => void;
+  onRecordExam?: (attempt: ExamAttempt) => void;
 }) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const recordedRef = useRef(false);
 
   useEffect(() => {
     if (!open) return;
     setAnswers({});
     setSubmitted(false);
+    recordedRef.current = false;
     setSecondsLeft(Math.max(120, questions.length * 35));
   }, [open, questions]);
 
@@ -234,12 +346,26 @@ export function TimedExamModal({
     return () => clearInterval(t);
   }, [open, submitted, secondsLeft]);
 
-  if (!open) return null;
-
   const score = questions.reduce(
     (acc, q, idx) => (answers[idx] === q.correctIndex ? acc + 1 : acc),
     0,
   );
+  const scorePct = questions.length ? Math.round((score / questions.length) * 100) : 0;
+
+  useEffect(() => {
+    if (open && submitted && !recordedRef.current && questions.length > 0) {
+      recordedRef.current = true;
+      onRecordExam?.({
+        title,
+        score,
+        total: questions.length,
+        pct: scorePct,
+        at: Date.now(),
+      });
+    }
+  }, [open, submitted, questions.length, onRecordExam, title, score, scorePct]);
+
+  if (!open) return null;
 
   const mins = Math.floor(secondsLeft / 60);
   const secs = secondsLeft % 60;
@@ -249,7 +375,6 @@ export function TimedExamModal({
     setSubmitted(true);
   };
 
-  const scorePct = questions.length ? Math.round((score / questions.length) * 100) : 0;
   const ringCircumference = 2 * Math.PI * 20;
   const ringOffset = ringCircumference * (1 - scorePct / 100);
 
@@ -921,6 +1046,7 @@ export function ProfileDashboardModal({
   liveData,
   payments,
   syncState,
+  syncError,
   frpbEnrolled,
   onClose,
   onSaveProfile,
@@ -932,6 +1058,7 @@ export function ProfileDashboardModal({
   liveData: UserLiveData;
   payments: StudentPayment[];
   syncState: 'synced' | 'syncing' | 'error';
+  syncError?: string | null;
   frpbEnrolled: boolean;
   onClose: () => void;
   onSaveProfile: (profile: UserProfileData) => void;
@@ -1064,10 +1191,15 @@ export function ProfileDashboardModal({
                     ? 'Offline Cache Active'
                     : 'Supabase Live Synced'}
               </span>
-              <span className="text-[#766671] dark:text-[#a3959f] tabular-nums">
+              <span className="text-[#766671] dark:text-[#a3959f] tabular-nums block">
                 সম্পন্ন অধ্যায়: {toBanglaDigits(completedCount)}টি · প্র্যাকটিস শিট:{' '}
                 {toBanglaDigits((liveData['sm-ps'] || []).length)}টি
               </span>
+              {syncState === 'error' && syncError && (
+                <span className="text-[11px] text-amber-600 dark:text-amber-400 break-words block mt-0.5">
+                  {syncError}
+                </span>
+              )}
             </div>
           </div>
           <button
@@ -1079,6 +1211,66 @@ export function ProfileDashboardModal({
             <span>Sync Now</span>
           </button>
         </div>
+
+        {/* Achievement Stats & Progress Certificate */}
+        {(() => {
+          const bmCount = Object.values(liveData['sm-bm'] || {}).filter((v) => v === 1).length;
+          const noteCount = Object.values(liveData['sm-notes'] || {}).filter((v) => v && v.trim()).length;
+          const exams = liveData['sm-exams'] || [];
+          const avgExam = exams.length
+            ? Math.round(exams.reduce((sum, ex) => sum + (ex.pct || 0), 0) / exams.length)
+            : null;
+          const certPct = Math.min(100, Math.round((completedCount / 40) * 100));
+          return (
+            <div className="p-4 rounded-xl bg-gradient-to-br from-[#2a1927] to-[#171016] text-white border border-[rgba(232,205,224,0.18)] space-y-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                <div className="p-2 rounded-lg bg-white/8">
+                  <div className="text-base font-extrabold font-mono-nums text-[#f0cfe6]">
+                    {toBanglaDigits(completedCount)}
+                  </div>
+                  <div className="text-[10px] text-[#dcd0d8]">সম্পন্ন অধ্যায়</div>
+                </div>
+                <div className="p-2 rounded-lg bg-white/8">
+                  <div className="text-base font-extrabold font-mono-nums text-amber-300">
+                    {toBanglaDigits(bmCount)}
+                  </div>
+                  <div className="text-[10px] text-[#dcd0d8]">বুকমার্ক</div>
+                </div>
+                <div className="p-2 rounded-lg bg-white/8">
+                  <div className="text-base font-extrabold font-mono-nums text-emerald-300">
+                    {toBanglaDigits(noteCount)}
+                  </div>
+                  <div className="text-[10px] text-[#dcd0d8]">পার্সোনাল নোট</div>
+                </div>
+                <div className="p-2 rounded-lg bg-white/8">
+                  <div className="text-base font-extrabold font-mono-nums text-[#f0cfe6]">
+                    {avgExam !== null ? `${toBanglaDigits(avgExam)}%` : '—'}
+                  </div>
+                  <div className="text-[10px] text-[#dcd0d8]">গড় এক্সাম</div>
+                </div>
+              </div>
+              {completedCount >= 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx('win');
+                    downloadCompletionCertificate({
+                      studentName: form.nm || user.name || 'Student',
+                      title: 'SSC 2027 FRPB-27 Progress',
+                      subtitle: `for completing ${completedCount} chapters in Samiul Methods`,
+                      completionPct: certPct,
+                      filename: 'SamiulMethods-Progress-Certificate.png',
+                    });
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#d5a3c6] to-[#e6b8d8] text-[#1d0f19] text-xs font-extrabold hover:opacity-95 transition-opacity"
+                >
+                  <Award className="w-4 h-4" />
+                  <span>প্রোগ্রেস সার্টিফিকেট ডাউনলোড (PNG)</span>
+                </button>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Profile Form */}
         <form onSubmit={handleSave} className="grid sm:grid-cols-2 gap-3.5">
