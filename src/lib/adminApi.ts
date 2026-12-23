@@ -44,6 +44,7 @@ export interface AdminStudent {
   whatsapp?: string;
   email?: string;
   enrolled: boolean;
+  manualEnrolled?: boolean;
   blocked: boolean;
   progress?: number;
   last_seen?: string;
@@ -203,6 +204,26 @@ export async function fetchFrpbAdmin(
     // optional RPC
   }
 
+  try {
+    const manualRes = await callRpc<{
+      ok: boolean;
+      items?: Array<{ user_id: string; enrolled: boolean }>;
+    }>('admin_manual_enroll_list', { p_code: code });
+    if (manualRes?.ok && Array.isArray(manualRes.items)) {
+      const granted = new Set(
+        manualRes.items.filter((m) => m.enrolled).map((m) => String(m.user_id)),
+      );
+      for (const st of students) {
+        if (granted.has(String(st.id))) {
+          st.manualEnrolled = true;
+          st.enrolled = true;
+        }
+      }
+    }
+  } catch {
+    // optional RPC (available after running export/supabase_pack.sql)
+  }
+
   return { ok: true, open: d.open, students, hasContacts };
 }
 
@@ -286,6 +307,38 @@ export async function callAdminMessages(
     p_args: args,
   });
   if (!d?.ok) throw new Error('Message operation failed');
+  return d;
+}
+
+export function isSqlPackMissingError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return /HTTP 404|PGRST202|Could not find the function|does not exist|42883/i.test(msg);
+}
+
+export async function callAdminManualEnroll(
+  code: string,
+  userId: string,
+  enroll: boolean,
+  note = 'manual',
+): Promise<{ ok: boolean; enrolled: boolean }> {
+  const d = await callRpc<{ ok: boolean; enrolled: boolean; error?: string }>(
+    'admin_manual_enroll',
+    { p_code: code, p_user_id: userId, p_enroll: enroll, p_note: note },
+  );
+  if (!d?.ok) throw new Error(d?.error || 'Manual enroll failed');
+  return d;
+}
+
+export async function callAdminBroadcast(
+  code: string,
+  body: string,
+  target: 'all' | 'enrolled' | 'free',
+): Promise<{ ok: boolean; count: number; target: string }> {
+  const d = await callRpc<{ ok: boolean; count: number; target: string; error?: string }>(
+    'admin_broadcast_message',
+    { p_code: code, p_body: body, p_target: target },
+  );
+  if (!d?.ok) throw new Error(d?.error || 'Broadcast failed');
   return d;
 }
 

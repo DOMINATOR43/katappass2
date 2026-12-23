@@ -10,8 +10,15 @@ import {
   Loader2,
   KeyRound,
   UserCheck,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
-import { supabase, SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
+import {
+  checkGoogleOAuthEnabled,
+  formatAuthErrorBn,
+  runGoogleOAuthPopup,
+} from '../lib/googleOAuth';
 import { playSfx } from '../lib/sound';
 import type { ToastTone } from './UiPrimitives';
 
@@ -19,6 +26,7 @@ interface AuthModalProps {
   open: boolean;
   promptMessage?: string;
   onClose: () => void;
+  onSwitchToSignUp?: () => void;
   onToast: (msg: string, tone?: ToastTone) => void;
 }
 
@@ -29,15 +37,22 @@ const VERIFY_STEPS = [
   'অ্যাকাউন্টে সংযুক্ত করা হচ্ছে...',
 ];
 
-export function AuthModal({ open, promptMessage, onClose, onToast }: AuthModalProps) {
+export function AuthModal({
+  open,
+  promptMessage,
+  onClose,
+  onSwitchToSignUp,
+  onToast,
+}: AuthModalProps) {
   const [tab, setTab] = useState<'quick' | 'email'>('quick');
-  const [emailMode, setEmailMode] = useState<'signin' | 'signup' | 'reset'>('signin');
+  const [emailMode, setEmailMode] = useState<'signin' | 'reset'>('signin');
   const [humanChecked, setHumanChecked] = useState(false);
 
   const [whatsapp, setWhatsapp] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [verifyStepIdx, setVerifyStepIdx] = useState<number | null>(null);
@@ -51,19 +66,11 @@ export function AuthModal({ open, promptMessage, onClose, onToast }: AuthModalPr
     setErrorMsg('');
     setInfoMsg('');
     setVerifyStepIdx(null);
+    setEmailMode('signin');
     let cancelled = false;
-    fetch(`${SUPABASE_URL}/auth/v1/settings`, {
-      headers: { apikey: SUPABASE_ANON_KEY },
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { external?: { google?: boolean } } | null) => {
-        if (!cancelled && d?.external && typeof d.external.google === 'boolean') {
-          setGoogleEnabled(d.external.google);
-        }
-      })
-      .catch(() => {
-        // ignore network errors
-      });
+    void checkGoogleOAuthEnabled().then((val) => {
+      if (!cancelled) setGoogleEnabled(val);
+    });
     return () => {
       cancelled = true;
     };
@@ -84,140 +91,18 @@ export function AuthModal({ open, promptMessage, onClose, onToast }: AuthModalPr
     return true;
   };
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleLogin = () => {
     setErrorMsg('');
     setInfoMsg('');
-    playSfx('tap');
-
-    if (googleEnabled === false) {
-      triggerError(
-        'Supabase Dashboard-এ Google Sign-In এখনো চালু (Enable) করা হয়নি। নিচে "WhatsApp ও ইমেইল" বা "Email ও Password" দিয়ে লগইন করো, অথবা Supabase → Authentication → Providers → Google চালু করো।',
-      );
-      return;
-    }
-
-    // Open blank popup synchronously inside click gesture to prevent popup blockers
-    const width = 520;
-    const height = 650;
-    const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
-    const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
-    const popup = window.open(
-      '',
-      'sm_google_oauth',
-      `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`,
-    );
-
-    if (!popup) {
-      triggerError('পপ-আপ ব্লক হয়েছে! অনুগ্রহ করে ব্রাউজারে Pop-up allow করে আবার চেষ্টা করো।');
-      return;
-    }
-
-    popup.document.write(
-      '<!doctype html><title>Google Sign-In</title><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#0d0a0e;color:#f6f0f4;font-family:system-ui,sans-serif"><div>Google Sign-In চালু হচ্ছে...</div></body>',
-    );
-
-    setLoading(true);
-    const isStandalone = Boolean(
-      (window as unknown as { __SM_STANDALONE__?: boolean }).__SM_STANDALONE__,
-    );
-    const callbackUrl = isStandalone
-      ? window.location.href.split('#')[0].split('?')[0]
-      : `${window.location.origin}/auth-callback.html`;
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        skipBrowserRedirect: true,
-        redirectTo: callbackUrl,
-        queryParams: { prompt: 'select_account' },
-      },
+    void runGoogleOAuthPopup({
+      googleEnabled,
+      onStart: () => setLoading(true),
+      onDone: () => setLoading(false),
+      onError: triggerError,
+      onSuccess: onClose,
+      onToast,
+      successMessage: 'Google Sign-In সফল হয়েছে!',
     });
-
-    if (error || !data?.url) {
-      popup.close();
-      setLoading(false);
-      triggerError(
-        error?.message ||
-          'Google Sign-In শুরু করা যায়নি। Supabase-এ Google Provider চালু আছে কি না নিশ্চিত করো।',
-      );
-      return;
-    }
-
-    let settled = false;
-    let closePoll: number | null = null;
-
-    const cleanup = () => {
-      window.removeEventListener('message', onMessage);
-      if (closePoll !== null) window.clearInterval(closePoll);
-    };
-
-    const onMessage = async (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
-      const msg = event.data as { type?: string; hash?: string; search?: string } | null;
-      if (!msg || msg.type !== 'SM_SUPABASE_OAUTH') return;
-
-      settled = true;
-      cleanup();
-
-      const hashParams = new URLSearchParams((msg.hash || '').replace(/^#/, ''));
-      const queryParams = new URLSearchParams((msg.search || '').replace(/^\?/, ''));
-      const errDesc =
-        hashParams.get('error_description') ||
-        queryParams.get('error_description') ||
-        hashParams.get('error') ||
-        queryParams.get('error');
-
-      if (errDesc) {
-        setLoading(false);
-        triggerError(decodeURIComponent(errDesc));
-        return;
-      }
-
-      const accessToken = hashParams.get('access_token');
-      const refreshToken = hashParams.get('refresh_token');
-      const code = queryParams.get('code');
-
-      try {
-        if (accessToken && refreshToken) {
-          const { error: sessErr } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken,
-          });
-          if (sessErr) throw sessErr;
-        } else if (code) {
-          const { error: exErr } = await supabase.auth.exchangeCodeForSession(code);
-          if (exErr) throw exErr;
-        } else {
-          throw new Error('Google থেকে সেশন টোকেন পাওয়া যায়নি।');
-        }
-        setLoading(false);
-        playSfx('login');
-        onToast('Google Sign-In সফল হয়েছে!', 'success');
-        onClose();
-      } catch (err) {
-        setLoading(false);
-        triggerError(
-          err instanceof Error ? err.message : 'Google সেশন সম্পন্ন করা যায়নি।',
-        );
-      }
-    };
-
-    window.addEventListener('message', onMessage);
-
-    closePoll = window.setInterval(() => {
-      if (popup.closed && !settled) {
-        cleanup();
-        setLoading(false);
-      }
-    }, 450);
-
-    try {
-      popup.location.href = data.url;
-    } catch {
-      cleanup();
-      popup.close();
-      setLoading(false);
-      triggerError('Google পেজে নেভিগেট করা যায়নি।');
-    }
   };
 
   const handleQuickPhoneLogin = async (e: React.FormEvent) => {
@@ -257,7 +142,7 @@ export function AuthModal({ open, promptMessage, onClose, onToast }: AuthModalPr
     setVerifyStepIdx(null);
 
     if (error) {
-      setErrorMsg(error.message || 'লগইন করা যায়নি। আবার চেষ্টা করো।');
+      triggerError(formatAuthErrorBn(error.message, 'login'));
       return;
     }
     playSfx('login');
@@ -286,7 +171,7 @@ export function AuthModal({ open, promptMessage, onClose, onToast }: AuthModalPr
       });
       setLoading(false);
       if (error) {
-        setErrorMsg(error.message);
+        triggerError(formatAuthErrorBn(error.message, 'reset'));
       } else {
         setInfoMsg('পাসওয়ার্ড রিসেট লিংক তোমার ইমেইলে পাঠানো হয়েছে।');
       }
@@ -295,27 +180,7 @@ export function AuthModal({ open, promptMessage, onClose, onToast }: AuthModalPr
 
     if (password.length < 6) {
       setLoading(false);
-      setErrorMsg('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
-      return;
-    }
-
-    if (emailMode === 'signup') {
-      const { data, error } = await supabase.auth.signUp({
-        email: cleanEmail,
-        password,
-      });
-      setLoading(false);
-      if (error) {
-        setErrorMsg(error.message);
-        return;
-      }
-      if (!data.session) {
-        setInfoMsg('ইমেইলে পাঠানো confirmation link-এ ক্লিক করে অ্যাকাউন্ট চালু করো।');
-      } else {
-        playSfx('login');
-        onToast('অ্যাকাউন্ট তৈরি ও লগইন সম্পন্ন হয়েছে!', 'success');
-        onClose();
-      }
+      triggerError('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
       return;
     }
 
@@ -325,7 +190,7 @@ export function AuthModal({ open, promptMessage, onClose, onToast }: AuthModalPr
     });
     setLoading(false);
     if (error) {
-      setErrorMsg('ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।');
+      triggerError(formatAuthErrorBn(error.message, 'login'));
       return;
     }
     playSfx('login');
@@ -335,35 +200,35 @@ export function AuthModal({ open, promptMessage, onClose, onToast }: AuthModalPr
 
   return (
     <div
-      className="animate-sm-fade fixed inset-0 z-[75] bg-[#0d0a0e]/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="animate-sm-fade fixed inset-0 z-[75] bg-[#0d0a0e]/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Student Login"
     >
       <div
         key={shakeKey}
-        className={`${shakeKey > 0 && errorMsg ? 'animate-sm-shake' : 'animate-sm-pop'} w-full max-w-md rounded-2xl bg-white dark:bg-[#151016] border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.16)] shadow-2xl overflow-hidden`}
+        className={`${shakeKey > 0 && errorMsg ? 'animate-sm-shake' : 'animate-sm-pop'} w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#151016] border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.16)] shadow-2xl`}
       >
-        <div className="px-6 py-4 border-b border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.14)] flex items-center justify-between">
+        <div className="sticky top-0 z-10 bg-white dark:bg-[#151016] px-5 sm:px-6 py-4 border-b border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.14)] flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-extrabold text-[#24171f] dark:text-[#f6f0f4]">
-              SAMIUL METHODS লগইন
+            <h2 className="text-base sm:text-lg font-extrabold text-[#24171f] dark:text-[#f6f0f4]">
+              Login — SAMIUL METHODS
             </h2>
-            <p className="text-xs text-[#766671] dark:text-[#a3959f]">
+            <p className="text-[11px] sm:text-xs text-[#766671] dark:text-[#a3959f]">
               {promptMessage || 'তোমার ক্লাস ও প্রগ্রেস লাইভ সিঙ্ক করতে লগইন করো'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#766671] dark:text-[#a3959f] hover:bg-[#ecdfe8] dark:hover:bg-[#2a212b]"
+            className="p-1.5 rounded-lg text-[#766671] dark:text-[#a3959f] hover:bg-[#ecdfe8] dark:hover:bg-[#2a212b] shrink-0"
             aria-label="Close login modal"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-6 space-y-5">
+        <div className="p-5 sm:p-6 space-y-4">
           {/* Human Check */}
           <label className="flex items-center gap-3 p-3 rounded-xl border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] bg-[#f4eef2] dark:bg-[#0d0a0e]/70 cursor-pointer select-none">
             <input
@@ -413,7 +278,7 @@ export function AuthModal({ open, promptMessage, onClose, onToast }: AuthModalPr
             Google দিয়ে চালিয়ে যাও
           </button>
 
-          {/* Method Tabs */}
+          {/* Login Method Tabs */}
           <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#ecdfe8] dark:bg-[#2a212b]/80">
             <button
               type="button"
@@ -541,17 +406,6 @@ export function AuthModal({ open, promptMessage, onClose, onToast }: AuthModalPr
                 </button>
                 <button
                   type="button"
-                  onClick={() => setEmailMode('signup')}
-                  className={
-                    emailMode === 'signup'
-                      ? 'text-[#90507d] dark:text-[#d9a7ca] underline underline-offset-4'
-                      : 'text-[#766671] dark:text-[#a3959f]'
-                  }
-                >
-                  Create Account
-                </button>
-                <button
-                  type="button"
                   onClick={() => setEmailMode('reset')}
                   className={
                     emailMode === 'reset'
@@ -575,6 +429,7 @@ export function AuthModal({ open, promptMessage, onClose, onToast }: AuthModalPr
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     required
+                    autoComplete="email"
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.16)] text-sm text-[#24171f] dark:text-[#f6f0f4] focus:outline-none focus:ring-2 focus:ring-[#90507d] dark:focus:ring-[#d9a7ca]"
                   />
                 </div>
@@ -588,13 +443,22 @@ export function AuthModal({ open, promptMessage, onClose, onToast }: AuthModalPr
                   <div className="relative">
                     <Lock className="w-4 h-4 text-[#766671] dark:text-[#a3959f] absolute left-3 top-3" />
                     <input
-                      type="password"
+                      type={showPass ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="কমপক্ষে ৬ অক্ষর"
                       required
-                      className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.16)] text-sm text-[#24171f] dark:text-[#f6f0f4] focus:outline-none focus:ring-2 focus:ring-[#90507d] dark:focus:ring-[#d9a7ca]"
+                      autoComplete="current-password"
+                      className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.16)] text-sm text-[#24171f] dark:text-[#f6f0f4] focus:outline-none focus:ring-2 focus:ring-[#90507d] dark:focus:ring-[#d9a7ca]"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass((v) => !v)}
+                      aria-label={showPass ? 'Hide password' : 'Show password'}
+                      className="absolute right-2.5 top-2.5 p-0.5 text-[#766671] dark:text-[#a3959f] hover:text-[#24171f] dark:hover:text-[#f6f0f4]"
+                    >
+                      {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
               )}
@@ -606,13 +470,24 @@ export function AuthModal({ open, promptMessage, onClose, onToast }: AuthModalPr
               >
                 {loading
                   ? 'অপেক্ষা করো...'
-                  : emailMode === 'signup'
-                    ? 'নতুন অ্যাকাউন্ট তৈরি করো'
-                    : emailMode === 'reset'
-                      ? 'Reset Link পাঠাও'
-                      : 'লগইন করো'}
+                  : emailMode === 'reset'
+                    ? 'Reset Link পাঠাও'
+                    : 'লগইন করো'}
               </button>
             </form>
+          )}
+
+          {onSwitchToSignUp && (
+            <p className="text-center text-xs text-[#766671] dark:text-[#a3959f] pt-1">
+              নতুন শিক্ষার্থী?{' '}
+              <button
+                type="button"
+                onClick={onSwitchToSignUp}
+                className="font-extrabold text-[#90507d] dark:text-[#d9a7ca] hover:underline"
+              >
+                Sign Up করো
+              </button>
+            </p>
           )}
         </div>
       </div>

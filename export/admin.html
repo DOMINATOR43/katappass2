@@ -127,6 +127,7 @@
       "Segoe UI Symbol", "Noto Color Emoji";
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
       "Courier New", monospace;
+    --color-orange-300: oklch(83.7% .128 66.29);
     --color-amber-50: oklch(98.7% .022 95.277);
     --color-amber-100: oklch(96.2% .059 95.617);
     --color-amber-200: oklch(92.4% .12 95.746);
@@ -157,6 +158,7 @@
     --color-rose-700: oklch(51.4% .222 16.935);
     --color-rose-800: oklch(45.5% .188 13.697);
     --color-rose-950: oklch(27.1% .105 12.094);
+    --color-slate-300: oklch(86.9% .022 252.894);
     --color-black: #000;
     --color-white: #fff;
     --spacing: .25rem;
@@ -187,6 +189,7 @@
     --text-4xl--line-height: calc(2.5 / 2.25);
     --text-5xl: 3rem;
     --text-5xl--line-height: 1;
+    --font-weight-normal: 400;
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
     --font-weight-bold: 700;
@@ -672,6 +675,10 @@
     right: calc(var(--spacing) * 2);
   }
 
+  .right-2\.5 {
+    right: calc(var(--spacing) * 2.5);
+  }
+
   .right-3 {
     right: calc(var(--spacing) * 3);
   }
@@ -1093,6 +1100,10 @@
     height: 100%;
   }
 
+  .h-px {
+    height: 1px;
+  }
+
   .max-h-40 {
     max-height: calc(var(--spacing) * 40);
   }
@@ -1135,6 +1146,10 @@
 
   .min-h-screen {
     min-height: 100vh;
+  }
+
+  .w-1 {
+    width: var(--spacing);
   }
 
   .w-1\.5 {
@@ -1337,8 +1352,8 @@
     min-width: 540px;
   }
 
-  .min-w-\[580px\] {
-    min-width: 580px;
+  .min-w-\[640px\] {
+    min-width: 640px;
   }
 
   .flex-1 {
@@ -2220,6 +2235,10 @@
     background-color: #fdf4f8;
   }
 
+  .bg-\[rgba\(90\,40\,75\,0\.14\)\] {
+    background-color: #5a284b24;
+  }
+
   .bg-amber-50 {
     background-color: var(--color-amber-50);
   }
@@ -2390,6 +2409,10 @@
     }
   }
 
+  .bg-orange-300 {
+    background-color: var(--color-orange-300);
+  }
+
   .bg-rose-50 {
     background-color: var(--color-rose-50);
   }
@@ -2428,6 +2451,10 @@
     .bg-rose-950\/95 {
       background-color: color-mix(in oklab, var(--color-rose-950) 95%, transparent);
     }
+  }
+
+  .bg-slate-300 {
+    background-color: var(--color-slate-300);
   }
 
   .bg-transparent {
@@ -2972,6 +2999,10 @@
     padding-block: calc(var(--spacing) * 5);
   }
 
+  .py-6 {
+    padding-block: calc(var(--spacing) * 6);
+  }
+
   .py-7 {
     padding-block: calc(var(--spacing) * 7);
   }
@@ -3022,6 +3053,10 @@
 
   .pr-4 {
     padding-right: calc(var(--spacing) * 4);
+  }
+
+  .pr-9 {
+    padding-right: calc(var(--spacing) * 9);
   }
 
   .pr-20 {
@@ -3127,8 +3162,8 @@
     font-size: 11px;
   }
 
-  .text-\[13px\] {
-    font-size: 13px;
+  .text-\[12px\] {
+    font-size: 12px;
   }
 
   .leading-\[1\.12\] {
@@ -3169,6 +3204,11 @@
   .font-medium {
     --tw-font-weight: var(--font-weight-medium);
     font-weight: var(--font-weight-medium);
+  }
+
+  .font-normal {
+    --tw-font-weight: var(--font-weight-normal);
+    font-weight: var(--font-weight-normal);
   }
 
   .font-semibold {
@@ -3438,6 +3478,10 @@
 
   .underline {
     text-decoration-line: underline;
+  }
+
+  .underline-offset-2 {
+    text-underline-offset: 2px;
   }
 
   .underline-offset-4 {
@@ -4087,16 +4131,18 @@
     .min-\[390px\]\:inline {
       display: inline;
     }
-
-    .min-\[390px\]\:text-sm {
-      font-size: var(--text-sm);
-      line-height: var(--tw-leading, var(--text-sm--line-height));
-    }
   }
 
   @media (min-width: 400px) {
     .min-\[400px\]\:max-w-\[130px\] {
       max-width: 130px;
+    }
+  }
+
+  @media (min-width: 420px) {
+    .min-\[420px\]\:text-sm {
+      font-size: var(--text-sm);
+      line-height: var(--tw-leading, var(--text-sm--line-height));
     }
   }
 
@@ -4687,6 +4733,10 @@
     background-color: #f6f0f4;
   }
 
+  .dark\:bg-\[rgba\(232\,205\,224\,0\.14\)\]:where(.dark, .dark *) {
+    background-color: #e8cde024;
+  }
+
   .dark\:bg-amber-500\/10:where(.dark, .dark *) {
     background-color: #f99c001a;
   }
@@ -4714,6 +4764,16 @@
   @supports (color: color-mix(in lab, red, red)) {
     .dark\:bg-amber-950\/40:where(.dark, .dark *) {
       background-color: color-mix(in oklab, var(--color-amber-950) 40%, transparent);
+    }
+  }
+
+  .dark\:bg-amber-950\/50:where(.dark, .dark *) {
+    background-color: #46190180;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .dark\:bg-amber-950\/50:where(.dark, .dark *) {
+      background-color: color-mix(in oklab, var(--color-amber-950) 50%, transparent);
     }
   }
 
@@ -18403,6 +18463,70 @@ var UserCheck = createLucideIcon("user-check", [
 		cy: "7",
 		r: "4",
 		key: "nufk8"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var UserPlus = createLucideIcon("user-plus", [
+	["path", {
+		d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+		key: "1yyitq"
+	}],
+	["circle", {
+		cx: "9",
+		cy: "7",
+		r: "4",
+		key: "nufk8"
+	}],
+	["line", {
+		x1: "19",
+		x2: "19",
+		y1: "8",
+		y2: "14",
+		key: "1bvyxn"
+	}],
+	["line", {
+		x1: "22",
+		x2: "16",
+		y1: "11",
+		y2: "11",
+		key: "1shjgl"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var UserX = createLucideIcon("user-x", [
+	["path", {
+		d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+		key: "1yyitq"
+	}],
+	["circle", {
+		cx: "9",
+		cy: "7",
+		r: "4",
+		key: "nufk8"
+	}],
+	["line", {
+		x1: "17",
+		x2: "22",
+		y1: "8",
+		y2: "13",
+		key: "3nzzx3"
+	}],
+	["line", {
+		x1: "22",
+		x2: "17",
+		y1: "8",
+		y2: "13",
+		key: "1swrse"
 	}]
 ]);
 /**
@@ -40481,22 +40605,45 @@ async function releaseDevice() {
 	} catch {}
 }
 async function fetchFrpbStatus() {
+	let enrolled = false;
+	let blocked = false;
+	let open = true;
 	try {
 		const res = await supabase.rpc("frpb_status");
 		if (!res.error && res.data && typeof res.data === "object") {
 			const d = res.data;
-			return {
-				enrolled: !!d.enrolled,
-				blocked: !!d.blocked,
-				open: d.open !== false
-			};
+			enrolled = !!d.enrolled;
+			blocked = !!d.blocked;
+			open = d.open !== false;
+		}
+	} catch {}
+	try {
+		const manualRes = await supabase.rpc("sm_my_manual_enroll");
+		if (!manualRes.error && manualRes.data && typeof manualRes.data === "object") {
+			if (manualRes.data.enrolled) enrolled = true;
 		}
 	} catch {}
 	return {
-		enrolled: false,
-		blocked: false,
-		open: true
+		enrolled,
+		blocked,
+		open
 	};
+}
+async function fetchLeaderboard() {
+	try {
+		const res = await supabase.rpc("sm_leaderboard");
+		if (res.error) {
+			const msg = String(res.error.message || "");
+			return {
+				entries: [],
+				needsSql: res.error.code === "42883" || res.error.code === "PGRST202" || /Could not find the function|does not exist/i.test(msg)
+			};
+		}
+		if (Array.isArray(res.data)) return { entries: res.data };
+		return { entries: [] };
+	} catch {
+		return { entries: [] };
+	}
 }
 async function enrollFrpb(code) {
 	try {
@@ -41830,7 +41977,7 @@ var MENU_PANEL_ITEMS = [
 	}
 ];
 var NOTIF_SEEN_KEY = "sm-notif-seen-sig";
-function Navbar({ route, activePanel, onNavigateRoute, onSelectPanel, user, profileName, avatarUrl, siteNotice, dynamicClassesCount = 0, messages = [], onOpenAuth, onOpenDashboard, onOpenNotice }) {
+function Navbar({ route, activePanel, onNavigateRoute, onSelectPanel, user, profileName, avatarUrl, siteNotice, dynamicClassesCount = 0, messages = [], onOpenAuth, onOpenSignUp, onOpenDashboard, onOpenNotice }) {
 	const [mobileOpen, setMobileOpen] = import_react.useState(false);
 	const [notifOpen, setNotifOpen] = import_react.useState(false);
 	const notifRef = import_react.useRef(null);
@@ -41884,7 +42031,7 @@ function Navbar({ route, activePanel, onNavigateRoute, onSelectPanel, user, prof
 						alt: "Samiul Methods",
 						className: "w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-cover border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] shrink-0"
 					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						className: "font-extrabold tracking-tight text-[13px] min-[390px]:text-sm sm:text-lg text-[#24171f] dark:text-[#f6f0f4] group-hover:text-[#90507d] dark:group-hover:text-[#d9a7ca] transition-colors",
+						className: "font-extrabold tracking-tight text-[12px] min-[420px]:text-sm sm:text-lg text-[#24171f] dark:text-[#f6f0f4] group-hover:text-[#90507d] dark:group-hover:text-[#d9a7ca] transition-colors truncate",
 						children: "SAMIUL METHODS"
 					})]
 				}),
@@ -42022,11 +42169,19 @@ function Navbar({ route, activePanel, onNavigateRoute, onSelectPanel, user, prof
 								className: "truncate",
 								children: displayName
 							})]
-						}) : /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: onOpenAuth,
-							className: "sm-btn-sheen px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] text-xs sm:text-sm font-bold hover:opacity-95 transition-opacity whitespace-nowrap shadow-sm shadow-[#90507d]/20",
-							children: "Login"
+						}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-1.5 shrink-0",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: onOpenAuth,
+								className: "px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-[rgba(90,40,75,0.22)] dark:border-[rgba(232,205,224,0.2)] bg-white/90 dark:bg-[#2a212b]/80 text-[#24171f] dark:text-[#f6f0f4] hover:bg-[#ecdfe8] dark:hover:bg-[#3a2535] text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap",
+								children: "Login"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: onOpenSignUp || onOpenAuth,
+								className: "sm-btn-sheen px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] text-[11px] sm:text-sm font-bold hover:opacity-95 transition-opacity whitespace-nowrap shadow-sm shadow-[#90507d]/20",
+								children: "Sign Up"
+							})]
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
@@ -42034,7 +42189,7 @@ function Navbar({ route, activePanel, onNavigateRoute, onSelectPanel, user, prof
 							className: "lg:hidden inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold text-[#24171f] dark:text-[#f6f0f4] border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] hover:bg-[#ecdfe8] dark:hover:bg-[#2a212b] whitespace-nowrap shrink-0",
 							"aria-label": "Toggle navigation menu",
 							children: [mobileOpen ? /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-4 h-4 shrink-0" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Menu, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "hidden min-[380px]:inline",
+								className: "hidden sm:inline",
 								children: "Menu"
 							})]
 						})
@@ -42044,6 +42199,26 @@ function Navbar({ route, activePanel, onNavigateRoute, onSelectPanel, user, prof
 		}), mobileOpen && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			className: "lg:hidden border-t border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] bg-white/95 dark:bg-[#151016]/95 px-4 py-4 space-y-3 animate-sm-fade",
 			children: [
+				!user && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "grid grid-cols-2 gap-2",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => {
+							setMobileOpen(false);
+							onOpenAuth();
+						},
+						className: "py-2.5 px-3 rounded-xl border border-[rgba(90,40,75,0.22)] dark:border-[rgba(232,205,224,0.2)] bg-white dark:bg-[#2a212b] text-[#24171f] dark:text-[#f6f0f4] text-xs font-extrabold",
+						children: "Login"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => {
+							setMobileOpen(false);
+							(onOpenSignUp || onOpenAuth)();
+						},
+						className: "py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] text-xs font-extrabold",
+						children: "Sign Up"
+					})]
+				}),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 					type: "button",
 					onClick: () => handlePanelClick("home"),
@@ -42732,6 +42907,124 @@ function AppDownloadModal({ open, onClose, onToast }) {
 		})
 	});
 }
+// src/lib/googleOAuth.ts
+async function checkGoogleOAuthEnabled() {
+	try {
+		const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY } });
+		if (!r.ok) return null;
+		const d = await r.json();
+		if (d?.external && typeof d.external.google === "boolean") return d.external.google;
+		return null;
+	} catch {
+		return null;
+	}
+}
+async function runGoogleOAuthPopup(opts) {
+	const { googleEnabled, onStart, onDone, onError, onSuccess, onToast, successMessage = "Google Sign-In সফল হয়েছে!" } = opts;
+	playSfx("tap");
+	if (googleEnabled === false) {
+		onError("Supabase Dashboard-এ Google Sign-In এখনো চালু (Enable) করা হয়নি। Email ও Password দিয়ে চেষ্টা করো অথবা Supabase → Authentication → Providers → Google চালু করো।");
+		return;
+	}
+	const width = 520;
+	const height = 650;
+	const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
+	const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
+	const popup = window.open("", "sm_google_oauth", `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`);
+	if (!popup) {
+		onError("পপ-আপ ব্লক হয়েছে! অনুগ্রহ করে ব্রাউজারে Pop-up allow করে আবার চেষ্টা করো।");
+		return;
+	}
+	popup.document.write("<!doctype html><title>Google Sign-In</title><body style=\"margin:0;display:grid;place-items:center;min-height:100vh;background:#0d0a0e;color:#f6f0f4;font-family:system-ui,sans-serif\"><div>Google Sign-In চালু হচ্ছে...</div></body>");
+	onStart();
+	const callbackUrl = Boolean(window.__SM_STANDALONE__) ? window.location.href.split("#")[0].split("?")[0] : `${window.location.origin}/auth-callback.html`;
+	const { data, error } = await supabase.auth.signInWithOAuth({
+		provider: "google",
+		options: {
+			skipBrowserRedirect: true,
+			redirectTo: callbackUrl,
+			queryParams: { prompt: "select_account" }
+		}
+	});
+	if (error || !data?.url) {
+		popup.close();
+		onDone();
+		onError(error?.message || "Google Sign-In শুরু করা যায়নি। Supabase-এ Google Provider চালু আছে কি না নিশ্চিত করো।");
+		return;
+	}
+	let settled = false;
+	let closePoll = null;
+	const cleanup = () => {
+		window.removeEventListener("message", onMessage);
+		if (closePoll !== null) window.clearInterval(closePoll);
+	};
+	const onMessage = async (event) => {
+		if (event.origin !== window.location.origin) return;
+		const msg = event.data;
+		if (!msg || msg.type !== "SM_SUPABASE_OAUTH") return;
+		settled = true;
+		cleanup();
+		const hashParams = new URLSearchParams((msg.hash || "").replace(/^#/, ""));
+		const queryParams = new URLSearchParams((msg.search || "").replace(/^\?/, ""));
+		const errDesc = hashParams.get("error_description") || queryParams.get("error_description") || hashParams.get("error") || queryParams.get("error");
+		if (errDesc) {
+			onDone();
+			onError(decodeURIComponent(errDesc));
+			return;
+		}
+		const accessToken = hashParams.get("access_token");
+		const refreshToken = hashParams.get("refresh_token");
+		const code = queryParams.get("code");
+		try {
+			if (accessToken && refreshToken) {
+				const { error: sessErr } = await supabase.auth.setSession({
+					access_token: accessToken,
+					refresh_token: refreshToken
+				});
+				if (sessErr) throw sessErr;
+			} else if (code) {
+				const { error: exErr } = await supabase.auth.exchangeCodeForSession(code);
+				if (exErr) throw exErr;
+			} else throw new Error("Google থেকে সেশন টোকেন পাওয়া যায়নি।");
+			onDone();
+			playSfx("login");
+			onToast(successMessage, "success");
+			onSuccess();
+		} catch (err) {
+			onDone();
+			onError(err instanceof Error ? err.message : "Google সেশন সম্পন্ন করা যায়নি।");
+		}
+	};
+	window.addEventListener("message", onMessage);
+	closePoll = window.setInterval(() => {
+		if (popup.closed && !settled) {
+			cleanup();
+			onDone();
+		}
+	}, 450);
+	try {
+		popup.location.href = data.url;
+	} catch {
+		cleanup();
+		popup.close();
+		onDone();
+		onError("Google পেজে নেভিগেট করা যায়নি।");
+	}
+}
+function formatAuthErrorBn(message, context) {
+	const m = (message || "").toLowerCase();
+	if (m.includes("email not confirmed")) return "তোমার ইমেইল এখনো confirm করা হয়নি। ইনবক্স (বা Spam) চেক করে confirmation link-এ ক্লিক করো।";
+	if (m.includes("invalid login credentials")) return "ইমেইল বা পাসওয়ার্ড ভুল হয়েছে। নতুন হলে Sign Up করে অ্যাকাউন্ট তৈরি করো।";
+	if (m.includes("user already registered") || m.includes("already exists")) return "এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে Login করো।";
+	if (m.includes("password should be at least")) return "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।";
+	if (m.includes("rate limit") || m.includes("too many requests") || m.includes("over_email_send_rate_limit")) return "অনেকবার চেষ্টা করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করে আবার চেষ্টা করো।";
+	if (m.includes("invalid email") || m.includes("unable to validate email")) return "একটি সঠিক ইমেইল ঠিকানা দাও।";
+	if (m.includes("failed to fetch") || m.includes("network")) return "ইন্টারনেট বা সার্ভারের সাথে সংযোগ ব্যর্থ হয়েছে। আবার চেষ্টা করো।";
+	if (message) return message;
+	if (context === "signup") return "অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করো।";
+	if (context === "reset") return "রিসেট লিংক পাঠানো যায়নি। আবার চেষ্টা করো।";
+	return "লগইন করা যায়নি। আবার চেষ্টা করো।";
+}
 // src/components/AuthModal.tsx
 var VERIFY_STEPS = [
 	"নম্বর যাচাই করা হচ্ছে...",
@@ -42739,7 +43032,7 @@ var VERIFY_STEPS = [
 	"ডিভাইস সেশন প্রস্তুত হচ্ছে...",
 	"অ্যাকাউন্টে সংযুক্ত করা হচ্ছে..."
 ];
-function AuthModal({ open, promptMessage, onClose, onToast }) {
+function AuthModal({ open, promptMessage, onClose, onSwitchToSignUp, onToast }) {
 	const [tab, setTab] = import_react.useState("quick");
 	const [emailMode, setEmailMode] = import_react.useState("signin");
 	const [humanChecked, setHumanChecked] = import_react.useState(false);
@@ -42747,6 +43040,7 @@ function AuthModal({ open, promptMessage, onClose, onToast }) {
 	const [contactEmail, setContactEmail] = import_react.useState("");
 	const [email, setEmail] = import_react.useState("");
 	const [password, setPassword] = import_react.useState("");
+	const [showPass, setShowPass] = import_react.useState(false);
 	const [loading, setLoading] = import_react.useState(false);
 	const [verifyStepIdx, setVerifyStepIdx] = import_react.useState(null);
 	const [errorMsg, setErrorMsg] = import_react.useState("");
@@ -42758,10 +43052,11 @@ function AuthModal({ open, promptMessage, onClose, onToast }) {
 		setErrorMsg("");
 		setInfoMsg("");
 		setVerifyStepIdx(null);
+		setEmailMode("signin");
 		let cancelled = false;
-		fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY } }).then((r) => r.ok ? r.json() : null).then((d) => {
-			if (!cancelled && d?.external && typeof d.external.google === "boolean") setGoogleEnabled(d.external.google);
-		}).catch(() => {});
+		checkGoogleOAuthEnabled().then((val) => {
+			if (!cancelled) setGoogleEnabled(val);
+		});
 		return () => {
 			cancelled = true;
 		};
@@ -42778,98 +43073,18 @@ function AuthModal({ open, promptMessage, onClose, onToast }) {
 		}
 		return true;
 	};
-	const handleGoogleLogin = async () => {
+	const handleGoogleLogin = () => {
 		setErrorMsg("");
 		setInfoMsg("");
-		playSfx("tap");
-		if (googleEnabled === false) {
-			triggerError("Supabase Dashboard-এ Google Sign-In এখনো চালু (Enable) করা হয়নি। নিচে \"WhatsApp ও ইমেইল\" বা \"Email ও Password\" দিয়ে লগইন করো, অথবা Supabase → Authentication → Providers → Google চালু করো।");
-			return;
-		}
-		const width = 520;
-		const height = 650;
-		const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
-		const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
-		const popup = window.open("", "sm_google_oauth", `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`);
-		if (!popup) {
-			triggerError("পপ-আপ ব্লক হয়েছে! অনুগ্রহ করে ব্রাউজারে Pop-up allow করে আবার চেষ্টা করো।");
-			return;
-		}
-		popup.document.write("<!doctype html><title>Google Sign-In</title><body style=\"margin:0;display:grid;place-items:center;min-height:100vh;background:#0d0a0e;color:#f6f0f4;font-family:system-ui,sans-serif\"><div>Google Sign-In চালু হচ্ছে...</div></body>");
-		setLoading(true);
-		const callbackUrl = Boolean(window.__SM_STANDALONE__) ? window.location.href.split("#")[0].split("?")[0] : `${window.location.origin}/auth-callback.html`;
-		const { data, error } = await supabase.auth.signInWithOAuth({
-			provider: "google",
-			options: {
-				skipBrowserRedirect: true,
-				redirectTo: callbackUrl,
-				queryParams: { prompt: "select_account" }
-			}
+		runGoogleOAuthPopup({
+			googleEnabled,
+			onStart: () => setLoading(true),
+			onDone: () => setLoading(false),
+			onError: triggerError,
+			onSuccess: onClose,
+			onToast,
+			successMessage: "Google Sign-In সফল হয়েছে!"
 		});
-		if (error || !data?.url) {
-			popup.close();
-			setLoading(false);
-			triggerError(error?.message || "Google Sign-In শুরু করা যায়নি। Supabase-এ Google Provider চালু আছে কি না নিশ্চিত করো।");
-			return;
-		}
-		let settled = false;
-		let closePoll = null;
-		const cleanup = () => {
-			window.removeEventListener("message", onMessage);
-			if (closePoll !== null) window.clearInterval(closePoll);
-		};
-		const onMessage = async (event) => {
-			if (event.origin !== window.location.origin) return;
-			const msg = event.data;
-			if (!msg || msg.type !== "SM_SUPABASE_OAUTH") return;
-			settled = true;
-			cleanup();
-			const hashParams = new URLSearchParams((msg.hash || "").replace(/^#/, ""));
-			const queryParams = new URLSearchParams((msg.search || "").replace(/^\?/, ""));
-			const errDesc = hashParams.get("error_description") || queryParams.get("error_description") || hashParams.get("error") || queryParams.get("error");
-			if (errDesc) {
-				setLoading(false);
-				triggerError(decodeURIComponent(errDesc));
-				return;
-			}
-			const accessToken = hashParams.get("access_token");
-			const refreshToken = hashParams.get("refresh_token");
-			const code = queryParams.get("code");
-			try {
-				if (accessToken && refreshToken) {
-					const { error: sessErr } = await supabase.auth.setSession({
-						access_token: accessToken,
-						refresh_token: refreshToken
-					});
-					if (sessErr) throw sessErr;
-				} else if (code) {
-					const { error: exErr } = await supabase.auth.exchangeCodeForSession(code);
-					if (exErr) throw exErr;
-				} else throw new Error("Google থেকে সেশন টোকেন পাওয়া যায়নি।");
-				setLoading(false);
-				playSfx("login");
-				onToast("Google Sign-In সফল হয়েছে!", "success");
-				onClose();
-			} catch (err) {
-				setLoading(false);
-				triggerError(err instanceof Error ? err.message : "Google সেশন সম্পন্ন করা যায়নি।");
-			}
-		};
-		window.addEventListener("message", onMessage);
-		closePoll = window.setInterval(() => {
-			if (popup.closed && !settled) {
-				cleanup();
-				setLoading(false);
-			}
-		}, 450);
-		try {
-			popup.location.href = data.url;
-		} catch {
-			cleanup();
-			popup.close();
-			setLoading(false);
-			triggerError("Google পেজে নেভিগেট করা যায়নি।");
-		}
 	};
 	const handleQuickPhoneLogin = async (e) => {
 		e.preventDefault();
@@ -42898,7 +43113,7 @@ function AuthModal({ open, promptMessage, onClose, onToast }) {
 		setLoading(false);
 		setVerifyStepIdx(null);
 		if (error) {
-			setErrorMsg(error.message || "লগইন করা যায়নি। আবার চেষ্টা করো।");
+			triggerError(formatAuthErrorBn(error.message, "login"));
 			return;
 		}
 		playSfx("login");
@@ -42920,31 +43135,13 @@ function AuthModal({ open, promptMessage, onClose, onToast }) {
 		if (emailMode === "reset") {
 			const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, { redirectTo: window.location.origin + window.location.pathname });
 			setLoading(false);
-			if (error) setErrorMsg(error.message);
+			if (error) triggerError(formatAuthErrorBn(error.message, "reset"));
 			else setInfoMsg("পাসওয়ার্ড রিসেট লিংক তোমার ইমেইলে পাঠানো হয়েছে।");
 			return;
 		}
 		if (password.length < 6) {
 			setLoading(false);
-			setErrorMsg("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
-			return;
-		}
-		if (emailMode === "signup") {
-			const { data, error } = await supabase.auth.signUp({
-				email: cleanEmail,
-				password
-			});
-			setLoading(false);
-			if (error) {
-				setErrorMsg(error.message);
-				return;
-			}
-			if (!data.session) setInfoMsg("ইমেইলে পাঠানো confirmation link-এ ক্লিক করে অ্যাকাউন্ট চালু করো।");
-			else {
-				playSfx("login");
-				onToast("অ্যাকাউন্ট তৈরি ও লগইন সম্পন্ন হয়েছে!", "success");
-				onClose();
-			}
+			triggerError("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
 			return;
 		}
 		const { error } = await supabase.auth.signInWithPassword({
@@ -42953,7 +43150,7 @@ function AuthModal({ open, promptMessage, onClose, onToast }) {
 		});
 		setLoading(false);
 		if (error) {
-			setErrorMsg("ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।");
+			triggerError(formatAuthErrorBn(error.message, "login"));
 			return;
 		}
 		playSfx("login");
@@ -42961,29 +43158,29 @@ function AuthModal({ open, promptMessage, onClose, onToast }) {
 		onClose();
 	};
 	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-		className: "animate-sm-fade fixed inset-0 z-[75] bg-[#0d0a0e]/80 backdrop-blur-sm flex items-center justify-center p-4",
+		className: "animate-sm-fade fixed inset-0 z-[75] bg-[#0d0a0e]/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4",
 		role: "dialog",
 		"aria-modal": "true",
 		"aria-label": "Student Login",
 		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: `${shakeKey > 0 && errorMsg ? "animate-sm-shake" : "animate-sm-pop"} w-full max-w-md rounded-2xl bg-white dark:bg-[#151016] border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.16)] shadow-2xl overflow-hidden`,
+			className: `${shakeKey > 0 && errorMsg ? "animate-sm-shake" : "animate-sm-pop"} w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#151016] border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.16)] shadow-2xl`,
 			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "px-6 py-4 border-b border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.14)] flex items-center justify-between",
+				className: "sticky top-0 z-10 bg-white dark:bg-[#151016] px-5 sm:px-6 py-4 border-b border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.14)] flex items-center justify-between gap-2",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-					className: "text-lg font-extrabold text-[#24171f] dark:text-[#f6f0f4]",
-					children: "SAMIUL METHODS লগইন"
+					className: "text-base sm:text-lg font-extrabold text-[#24171f] dark:text-[#f6f0f4]",
+					children: "Login — SAMIUL METHODS"
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-					className: "text-xs text-[#766671] dark:text-[#a3959f]",
+					className: "text-[11px] sm:text-xs text-[#766671] dark:text-[#a3959f]",
 					children: promptMessage || "তোমার ক্লাস ও প্রগ্রেস লাইভ সিঙ্ক করতে লগইন করো"
 				})] }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 					type: "button",
 					onClick: onClose,
-					className: "p-1.5 rounded-lg text-[#766671] dark:text-[#a3959f] hover:bg-[#ecdfe8] dark:hover:bg-[#2a212b]",
+					className: "p-1.5 rounded-lg text-[#766671] dark:text-[#a3959f] hover:bg-[#ecdfe8] dark:hover:bg-[#2a212b] shrink-0",
 					"aria-label": "Close login modal",
 					children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-5 h-5" })
 				})]
 			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "p-6 space-y-5",
+				className: "p-5 sm:p-6 space-y-4",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsxs("label", {
 						className: "flex items-center gap-3 p-3 rounded-xl border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] bg-[#f4eef2] dark:bg-[#0d0a0e]/70 cursor-pointer select-none",
@@ -43116,26 +43313,17 @@ function AuthModal({ open, promptMessage, onClose, onToast }) {
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "flex items-center gap-3 text-xs font-semibold",
-								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-										type: "button",
-										onClick: () => setEmailMode("signin"),
-										className: emailMode === "signin" ? "text-[#90507d] dark:text-[#d9a7ca] underline underline-offset-4" : "text-[#766671] dark:text-[#a3959f]",
-										children: "Sign In"
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-										type: "button",
-										onClick: () => setEmailMode("signup"),
-										className: emailMode === "signup" ? "text-[#90507d] dark:text-[#d9a7ca] underline underline-offset-4" : "text-[#766671] dark:text-[#a3959f]",
-										children: "Create Account"
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-										type: "button",
-										onClick: () => setEmailMode("reset"),
-										className: emailMode === "reset" ? "text-[#90507d] dark:text-[#d9a7ca] underline underline-offset-4" : "text-[#766671] dark:text-[#a3959f]",
-										children: "Forgot Password?"
-									})
-								]
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: () => setEmailMode("signin"),
+									className: emailMode === "signin" ? "text-[#90507d] dark:text-[#d9a7ca] underline underline-offset-4" : "text-[#766671] dark:text-[#a3959f]",
+									children: "Sign In"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: () => setEmailMode("reset"),
+									className: emailMode === "reset" ? "text-[#90507d] dark:text-[#d9a7ca] underline underline-offset-4" : "text-[#766671] dark:text-[#a3959f]",
+									children: "Forgot Password?"
+								})]
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 								className: "block text-xs font-semibold text-[#5b4553] dark:text-[#dcd0d8] mb-1",
@@ -43148,6 +43336,7 @@ function AuthModal({ open, promptMessage, onClose, onToast }) {
 									onChange: (e) => setEmail(e.target.value),
 									placeholder: "you@example.com",
 									required: true,
+									autoComplete: "email",
 									className: "w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.16)] text-sm text-[#24171f] dark:text-[#f6f0f4] focus:outline-none focus:ring-2 focus:ring-[#90507d] dark:focus:ring-[#d9a7ca]"
 								})]
 							})] }),
@@ -43156,20 +43345,44 @@ function AuthModal({ open, promptMessage, onClose, onToast }) {
 								children: "পাসওয়ার্ড"
 							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "relative",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Lock, { className: "w-4 h-4 text-[#766671] dark:text-[#a3959f] absolute left-3 top-3" }), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
-									type: "password",
-									value: password,
-									onChange: (e) => setPassword(e.target.value),
-									placeholder: "কমপক্ষে ৬ অক্ষর",
-									required: true,
-									className: "w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.16)] text-sm text-[#24171f] dark:text-[#f6f0f4] focus:outline-none focus:ring-2 focus:ring-[#90507d] dark:focus:ring-[#d9a7ca]"
-								})]
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx(Lock, { className: "w-4 h-4 text-[#766671] dark:text-[#a3959f] absolute left-3 top-3" }),
+									/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+										type: showPass ? "text" : "password",
+										value: password,
+										onChange: (e) => setPassword(e.target.value),
+										placeholder: "কমপক্ষে ৬ অক্ষর",
+										required: true,
+										autoComplete: "current-password",
+										className: "w-full pl-9 pr-9 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.16)] text-sm text-[#24171f] dark:text-[#f6f0f4] focus:outline-none focus:ring-2 focus:ring-[#90507d] dark:focus:ring-[#d9a7ca]"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => setShowPass((v) => !v),
+										"aria-label": showPass ? "Hide password" : "Show password",
+										className: "absolute right-2.5 top-2.5 p-0.5 text-[#766671] dark:text-[#a3959f] hover:text-[#24171f] dark:hover:text-[#f6f0f4]",
+										children: showPass ? /* @__PURE__ */ import_jsx_runtime.jsx(EyeOff, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Eye, { className: "w-4 h-4" })
+									})
+								]
 							})] }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "submit",
 								disabled: loading,
 								className: "sm-btn-sheen w-full py-2.5 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] font-bold text-sm transition-opacity hover:opacity-95 disabled:opacity-60",
-								children: loading ? "অপেক্ষা করো..." : emailMode === "signup" ? "নতুন অ্যাকাউন্ট তৈরি করো" : emailMode === "reset" ? "Reset Link পাঠাও" : "লগইন করো"
+								children: loading ? "অপেক্ষা করো..." : emailMode === "reset" ? "Reset Link পাঠাও" : "লগইন করো"
+							})
+						]
+					}),
+					onSwitchToSignUp && /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+						className: "text-center text-xs text-[#766671] dark:text-[#a3959f] pt-1",
+						children: [
+							"নতুন শিক্ষার্থী?",
+							" ",
+							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: onSwitchToSignUp,
+								className: "font-extrabold text-[#90507d] dark:text-[#d9a7ca] hover:underline",
+								children: "Sign Up করো"
 							})
 						]
 					})
@@ -43373,6 +43586,360 @@ function DeviceLimitModal({ reason, onClose }) {
 				})
 			]
 		})
+	});
+}
+// src/components/SignUpModal.tsx
+function SignUpModal({ open, onClose, onSwitchToLogin, onToast }) {
+	const [fullName, setFullName] = import_react.useState("");
+	const [whatsapp, setWhatsapp] = import_react.useState("");
+	const [email, setEmail] = import_react.useState("");
+	const [password, setPassword] = import_react.useState("");
+	const [confirmPassword, setConfirmPassword] = import_react.useState("");
+	const [showPass, setShowPass] = import_react.useState(false);
+	const [humanChecked, setHumanChecked] = import_react.useState(false);
+	const [loading, setLoading] = import_react.useState(false);
+	const [resending, setResending] = import_react.useState(false);
+	const [pendingConfirmEmail, setPendingConfirmEmail] = import_react.useState("");
+	const [errorMsg, setErrorMsg] = import_react.useState("");
+	const [infoMsg, setInfoMsg] = import_react.useState("");
+	const [shakeKey, setShakeKey] = import_react.useState(0);
+	const [googleEnabled, setGoogleEnabled] = import_react.useState(null);
+	import_react.useEffect(() => {
+		if (!open) return;
+		setErrorMsg("");
+		setInfoMsg("");
+		setPendingConfirmEmail("");
+		let cancelled = false;
+		checkGoogleOAuthEnabled().then((val) => {
+			if (!cancelled) setGoogleEnabled(val);
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [open]);
+	if (!open) return null;
+	const triggerError = (msg) => {
+		setErrorMsg(msg);
+		setShakeKey((k) => k + 1);
+	};
+	const handleGoogleSignUp = () => {
+		setErrorMsg("");
+		setInfoMsg("");
+		runGoogleOAuthPopup({
+			googleEnabled,
+			onStart: () => setLoading(true),
+			onDone: () => setLoading(false),
+			onError: triggerError,
+			onSuccess: onClose,
+			onToast,
+			successMessage: "Google দিয়ে অ্যাকাউন্ট তৈরি ও লগইন সফল হয়েছে!"
+		});
+	};
+	const handleResendConfirmation = async () => {
+		if (!pendingConfirmEmail) return;
+		setResending(true);
+		setErrorMsg("");
+		const { error } = await supabase.auth.resend({
+			type: "signup",
+			email: pendingConfirmEmail,
+			options: { emailRedirectTo: window.location.origin + window.location.pathname }
+		});
+		setResending(false);
+		if (error) {
+			triggerError(formatAuthErrorBn(error.message, "signup"));
+			return;
+		}
+		setInfoMsg("আবারও confirmation link পাঠানো হয়েছে! ইনবক্স ও Spam ফোল্ডার চেক করো।");
+	};
+	const handleSignUp = async (e) => {
+		e.preventDefault();
+		setErrorMsg("");
+		setInfoMsg("");
+		if (!humanChecked) {
+			triggerError("আগে \"আমি রোবট নই\" বক্সে টিক দাও।");
+			return;
+		}
+		const cleanName = fullName.trim();
+		if (cleanName.length < 2) {
+			triggerError("তোমার পূর্ণ নাম লেখো।");
+			return;
+		}
+		let formattedWa = "";
+		if (whatsapp.trim()) {
+			const digits = whatsapp.replace(/\D/g, "").replace(/^88/, "");
+			if (!/^01[3-9]\d{8}$/.test(digits)) {
+				triggerError("সঠিক বাংলাদেশি WhatsApp নম্বর দাও (যেমন: 017XXXXXXXX), অথবা খালি রাখো।");
+				return;
+			}
+			formattedWa = "+88" + digits;
+		}
+		const cleanEmail = email.trim().toLowerCase();
+		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+			triggerError("একটি সঠিক ইমেইল ঠিকানা দাও।");
+			return;
+		}
+		if (password.length < 6) {
+			triggerError("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
+			return;
+		}
+		if (password !== confirmPassword) {
+			triggerError("দুইটি পাসওয়ার্ড এক রকম হয়নি।");
+			return;
+		}
+		setLoading(true);
+		playSfx("tap");
+		const { data, error } = await supabase.auth.signUp({
+			email: cleanEmail,
+			password,
+			options: {
+				emailRedirectTo: window.location.origin + window.location.pathname,
+				data: {
+					name: cleanName,
+					full_name: cleanName,
+					...formattedWa ? { whatsapp: formattedWa } : {}
+				}
+			}
+		});
+		setLoading(false);
+		if (error) {
+			triggerError(formatAuthErrorBn(error.message, "signup"));
+			return;
+		}
+		if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+			triggerError("এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। নিচে থেকে Login করো।");
+			return;
+		}
+		if (!data.session) {
+			setPendingConfirmEmail(cleanEmail);
+			setInfoMsg(`${cleanEmail}-এ একটি confirmation link পাঠানো হয়েছে। ইনবক্স (বা Spam) খুলে লিংকে ক্লিক করে অ্যাকাউন্ট চালু করো, তারপর Login করো।`);
+			playSfx("win");
+			return;
+		}
+		playSfx("login");
+		onToast("স্বাগতম! তোমার নতুন অ্যাকাউন্ট তৈরি ও লগইন সম্পন্ন হয়েছে।", "success");
+		onClose();
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "animate-sm-fade fixed inset-0 z-[75] bg-[#0d0a0e]/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-label": "Student Sign Up",
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: `${shakeKey > 0 && errorMsg ? "animate-sm-shake" : "animate-sm-pop"} w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#151016] border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.16)] shadow-2xl`,
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "sticky top-0 z-10 bg-white dark:bg-[#151016] px-5 sm:px-6 py-4 border-b border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.14)] flex items-center justify-between gap-2",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center gap-2.5 min-w-0",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "w-8 h-8 rounded-xl bg-gradient-to-br from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] flex items-center justify-center shrink-0",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(UserPlus, { className: "w-4 h-4" })
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "min-w-0",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+							className: "text-base sm:text-lg font-extrabold text-[#24171f] dark:text-[#f6f0f4] leading-tight",
+							children: "Sign Up — নতুন অ্যাকাউন্ট"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-[11px] sm:text-xs text-[#766671] dark:text-[#a3959f]",
+							children: "FRPB-27 ও সব ফিচার ব্যবহার করতে অ্যাকাউন্ট খোলো"
+						})]
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: onClose,
+					className: "p-1.5 rounded-lg text-[#766671] dark:text-[#a3959f] hover:bg-[#ecdfe8] dark:hover:bg-[#2a212b] shrink-0",
+					"aria-label": "Close sign up modal",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-5 h-5" })
+				})]
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "p-5 sm:p-6 space-y-4",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						onClick: handleGoogleSignUp,
+						disabled: loading,
+						className: "w-full py-2.5 px-4 rounded-xl border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] bg-white dark:bg-[#2a212b] hover:bg-[#ecdfe8]/60 dark:hover:bg-[#3a2535] text-[#24171f] dark:text-[#f6f0f4] font-bold text-sm flex items-center justify-center gap-2.5 transition-colors disabled:opacity-60",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("svg", {
+							className: "w-4 h-4 shrink-0",
+							viewBox: "0 0 24 24",
+							"aria-hidden": "true",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx("path", {
+									fill: "#4285F4",
+									d: "M23.7 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.6c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8z"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("path", {
+									fill: "#34A853",
+									d: "M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("path", {
+									fill: "#FBBC05",
+									d: "M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("path", {
+									fill: "#EA4335",
+									d: "M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"
+								})
+							]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Google দিয়ে Sign Up করো" })]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center gap-3 text-[11px] font-bold text-[#766671] dark:text-[#a3959f]",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "h-px flex-1 bg-[rgba(90,40,75,0.14)] dark:bg-[rgba(232,205,224,0.14)]" }),
+							/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "অথবা ইমেইল দিয়ে" }),
+							/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "h-px flex-1 bg-[rgba(90,40,75,0.14)] dark:bg-[rgba(232,205,224,0.14)]" })
+						]
+					}),
+					errorMsg && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs font-medium text-rose-700 dark:text-rose-300 leading-relaxed",
+						children: errorMsg
+					}),
+					infoMsg && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-medium text-emerald-700 dark:text-emerald-300 space-y-2 leading-relaxed",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", { children: infoMsg }), pendingConfirmEmail && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							type: "button",
+							onClick: () => void handleResendConfirmation(),
+							disabled: resending,
+							className: "inline-flex items-center gap-1.5 font-extrabold underline underline-offset-2 disabled:opacity-60",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, { className: `w-3.5 h-3.5 ${resending ? "animate-spin" : ""}` }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: resending ? "পাঠানো হচ্ছে..." : "লিংক না পেলে আবার পাঠাও" })]
+						})]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("form", {
+						onSubmit: handleSignUp,
+						className: "space-y-3",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+								className: "block text-xs font-semibold text-[#5b4553] dark:text-[#dcd0d8] mb-1",
+								children: "পূর্ণ নাম"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "relative",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(User, { className: "w-4 h-4 text-[#766671] dark:text-[#a3959f] absolute left-3 top-3" }), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: "text",
+									value: fullName,
+									onChange: (e) => setFullName(e.target.value),
+									placeholder: "যেমন: তানভীর আহমেদ",
+									required: true,
+									autoComplete: "name",
+									className: "w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.16)] text-sm text-[#24171f] dark:text-[#f6f0f4] focus:outline-none focus:ring-2 focus:ring-[#90507d] dark:focus:ring-[#d9a7ca]"
+								})]
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("label", {
+								className: "block text-xs font-semibold text-[#5b4553] dark:text-[#dcd0d8] mb-1",
+								children: ["WhatsApp নম্বর ", /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "font-normal opacity-75",
+									children: "(ঐচ্ছিক)"
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "relative",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Phone, { className: "w-4 h-4 text-[#766671] dark:text-[#a3959f] absolute left-3 top-3" }), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: "tel",
+									value: whatsapp,
+									onChange: (e) => setWhatsapp(e.target.value),
+									placeholder: "017XXXXXXXX",
+									autoComplete: "tel",
+									className: "w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.16)] text-sm text-[#24171f] dark:text-[#f6f0f4] focus:outline-none focus:ring-2 focus:ring-[#90507d] dark:focus:ring-[#d9a7ca]"
+								})]
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+								className: "block text-xs font-semibold text-[#5b4553] dark:text-[#dcd0d8] mb-1",
+								children: "ইমেইল"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "relative",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Mail, { className: "w-4 h-4 text-[#766671] dark:text-[#a3959f] absolute left-3 top-3" }), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: "email",
+									value: email,
+									onChange: (e) => setEmail(e.target.value),
+									placeholder: "you@example.com",
+									required: true,
+									autoComplete: "email",
+									className: "w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.16)] text-sm text-[#24171f] dark:text-[#f6f0f4] focus:outline-none focus:ring-2 focus:ring-[#90507d] dark:focus:ring-[#d9a7ca]"
+								})]
+							})] }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "grid grid-cols-1 sm:grid-cols-2 gap-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+									className: "block text-xs font-semibold text-[#5b4553] dark:text-[#dcd0d8] mb-1",
+									children: "পাসওয়ার্ড"
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "relative",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx(Lock, { className: "w-4 h-4 text-[#766671] dark:text-[#a3959f] absolute left-3 top-3" }),
+										/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+											type: showPass ? "text" : "password",
+											value: password,
+											onChange: (e) => setPassword(e.target.value),
+											placeholder: "কমপক্ষে ৬ অক্ষর",
+											required: true,
+											autoComplete: "new-password",
+											className: "w-full pl-9 pr-9 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.16)] text-sm text-[#24171f] dark:text-[#f6f0f4] focus:outline-none focus:ring-2 focus:ring-[#90507d] dark:focus:ring-[#d9a7ca]"
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+											type: "button",
+											onClick: () => setShowPass((v) => !v),
+											"aria-label": showPass ? "Hide password" : "Show password",
+											className: "absolute right-2.5 top-2.5 p-0.5 text-[#766671] dark:text-[#a3959f] hover:text-[#24171f] dark:hover:text-[#f6f0f4]",
+											children: showPass ? /* @__PURE__ */ import_jsx_runtime.jsx(EyeOff, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Eye, { className: "w-4 h-4" })
+										})
+									]
+								})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+									className: "block text-xs font-semibold text-[#5b4553] dark:text-[#dcd0d8] mb-1",
+									children: "Confirm Password"
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "relative",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Lock, { className: "w-4 h-4 text-[#766671] dark:text-[#a3959f] absolute left-3 top-3" }), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+										type: showPass ? "text" : "password",
+										value: confirmPassword,
+										onChange: (e) => setConfirmPassword(e.target.value),
+										placeholder: "আবার লিখো",
+										required: true,
+										autoComplete: "new-password",
+										className: "w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.16)] text-sm text-[#24171f] dark:text-[#f6f0f4] focus:outline-none focus:ring-2 focus:ring-[#90507d] dark:focus:ring-[#d9a7ca]"
+									})]
+								})] })]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("label", {
+								className: "flex items-center gap-2.5 p-2.5 rounded-xl border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] bg-[#f4eef2] dark:bg-[#0d0a0e]/70 cursor-pointer select-none",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+										type: "checkbox",
+										checked: humanChecked,
+										onChange: (e) => {
+											setHumanChecked(e.target.checked);
+											if (e.target.checked) setErrorMsg("");
+										},
+										className: "w-4 h-4 rounded accent-[#90507d] dark:accent-[#d9a7ca]"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, { className: `w-4 h-4 shrink-0 ${humanChecked ? "text-emerald-500" : "text-[#766671] dark:text-[#a3959f]"}` }),
+									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "text-xs font-semibold text-[#24171f] dark:text-[#f6f0f4]",
+										children: "আমি রোবট নই (Human Verification)"
+									})
+								]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "submit",
+								disabled: loading,
+								className: "sm-btn-sheen w-full py-2.5 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] font-bold text-sm transition-opacity hover:opacity-95 disabled:opacity-60",
+								children: loading ? "অ্যাকাউন্ট তৈরি হচ্ছে..." : "Create Account"
+							})
+						]
+					}),
+					onSwitchToLogin && /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+						className: "text-center text-xs text-[#766671] dark:text-[#a3959f] pt-1",
+						children: [
+							"আগে থেকেই অ্যাকাউন্ট আছে?",
+							" ",
+							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: onSwitchToLogin,
+								className: "font-extrabold text-[#90507d] dark:text-[#d9a7ca] hover:underline",
+								children: "Login করো"
+							})
+						]
+					})
+				]
+			})]
+		}, shakeKey)
 	});
 }
 // src/lib/certificate.ts
@@ -45196,7 +45763,20 @@ function StudentPortal({ user, subjects, liveData, frpbStatus, basePrice, paymen
 	const [sendingMsg, setSendingMsg] = import_react.useState(false);
 	const [reviewText, setReviewText] = import_react.useState("");
 	const [sendingReview, setSendingReview] = import_react.useState(false);
+	const [leaderboard, setLeaderboard] = import_react.useState([]);
+	const [leaderboardLoading, setLeaderboardLoading] = import_react.useState(false);
+	const [leaderboardNeedsSql, setLeaderboardNeedsSql] = import_react.useState(false);
 	const holdTimerRef = import_react.useRef(null);
+	const loadLeaderboard = import_react.useCallback(async () => {
+		setLeaderboardLoading(true);
+		const res = await fetchLeaderboard();
+		setLeaderboard(res.entries);
+		setLeaderboardNeedsSql(Boolean(res.needsSql));
+		setLeaderboardLoading(false);
+	}, []);
+	import_react.useEffect(() => {
+		if (activePanel === "practice") loadLeaderboard();
+	}, [activePanel, loadLeaderboard]);
 	import_react.useEffect(() => {
 		return () => {
 			if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current);
@@ -46352,7 +46932,87 @@ function StudentPortal({ user, subjects, liveData, frpbStatus, basePrice, paymen
 								})
 							]
 						});
-					})()
+					})(),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "p-5 sm:p-6 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-4",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex flex-wrap items-center justify-between gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center gap-2 min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Trophy, { className: "w-4 h-4 shrink-0 text-[#90507d] dark:text-[#d9a7ca]" }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+										className: "text-sm sm:text-base font-extrabold text-[#24171f] dark:text-[#f6f0f4]",
+										children: "গ্লোবাল লিডারবোর্ড (Top 15)"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+										className: "text-[11px] text-[#766671] dark:text-[#a3959f]",
+										children: "সম্পন্ন অধ্যায় ও মক এক্সাম স্কোর অনুযায়ী লাইভ র‍্যাংকিং (কোনো ব্যক্তিগত তথ্য দেখানো হয় না)"
+									})]
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => void loadLeaderboard(),
+								disabled: leaderboardLoading,
+								className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#ecdfe8] dark:bg-[#2a212b] text-[#24171f] dark:text-[#f6f0f4] text-xs font-bold hover:opacity-90 disabled:opacity-60 shrink-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, { className: `w-3.5 h-3.5 ${leaderboardLoading ? "animate-spin" : ""}` }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "রিফ্রেশ" })]
+							})]
+						}), leaderboardNeedsSql ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "p-4 rounded-xl bg-[#f4eef2]/85 dark:bg-[#0d0a0e]/70 border border-dashed border-[rgba(90,40,75,0.22)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#5b4553] dark:text-[#dcd0d8] leading-relaxed",
+							children: [
+								"লিডারবোর্ড এখনও অ্যাক্টিভ হয়নি। Supabase SQL Editor-এ ",
+								/* @__PURE__ */ import_jsx_runtime.jsx("code", {
+									className: "font-mono-nums font-bold",
+									children: "export/supabase_pack.sql"
+								}),
+								" রান করলে এখানে রিয়েল র‍্যাংকিং দেখাবে।"
+							]
+						}) : leaderboardLoading && leaderboard.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "py-6 text-center text-xs text-[#766671] dark:text-[#a3959f]",
+							children: "লিডারবোর্ড লোড হচ্ছে..."
+						}) : leaderboard.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "p-4 rounded-xl bg-[#f4eef2]/85 dark:bg-[#0d0a0e]/70 border border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.12)] text-center text-xs text-[#766671] dark:text-[#a3959f]",
+							children: "এখনও কোনো শিক্ষার্থীর প্রগ্রেস বা এক্সাম স্কোর জমা হয়নি। প্রথম হয়ে র‍্যাংক #১-এ চলে যাও!"
+						}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5",
+							children: leaderboard.map((row) => {
+								const medalColor = row.rank === 1 ? "bg-amber-400 text-[#1d0f19]" : row.rank === 2 ? "bg-slate-300 text-[#1d0f19]" : row.rank === 3 ? "bg-orange-300 text-[#1d0f19]" : "bg-[#ecdfe8] dark:bg-[#2a212b] text-[#24171f] dark:text-[#f6f0f4]";
+								return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "p-3 rounded-xl bg-[#f4eef2]/85 dark:bg-[#0d0a0e]/70 border border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.12)] flex items-center justify-between gap-2.5 text-xs min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "flex items-center gap-2.5 min-w-0",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+											className: `w-7 h-7 rounded-lg font-mono-nums font-extrabold text-[11px] flex items-center justify-center shrink-0 ${medalColor}`,
+											children: ["#", toBanglaDigits(row.rank)]
+										}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "min-w-0",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "font-extrabold text-[#24171f] dark:text-[#f6f0f4] truncate",
+												children: row.name
+											}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: "text-[11px] text-[#766671] dark:text-[#a3959f] tabular-nums truncate",
+												children: [
+													toBanglaDigits(row.completed),
+													" অধ্যায় · ",
+													toBanglaDigits(row.exam_count),
+													" এক্সাম",
+													row.exam_count > 0 ? ` (${toBanglaDigits(row.avg_exam)}%)` : ""
+												]
+											})]
+										})]
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "text-right shrink-0",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+											className: "font-mono-nums font-extrabold text-[#90507d] dark:text-[#d9a7ca]",
+											children: toBanglaDigits(row.score)
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+											className: "text-[10px] text-[#766671] dark:text-[#a3959f]",
+											children: "pts"
+										})]
+									})]
+								}, `${row.rank}-${row.name}`);
+							})
+						})]
+					})
 				]
 			}),
 			activePanel === "routine" && /* @__PURE__ */ import_jsx_runtime.jsxs("section", {
@@ -47151,6 +47811,16 @@ async function fetchFrpbAdmin(code, action = "list", id = "") {
 			}
 		}
 	} catch {}
+	try {
+		const manualRes = await callRpc("admin_manual_enroll_list", { p_code: code });
+		if (manualRes?.ok && Array.isArray(manualRes.items)) {
+			const granted = new Set(manualRes.items.filter((m) => m.enrolled).map((m) => String(m.user_id)));
+			for (const st of students) if (granted.has(String(st.id))) {
+				st.manualEnrolled = true;
+				st.enrolled = true;
+			}
+		}
+	} catch {}
 	return {
 		ok: true,
 		open: d.open,
@@ -47208,6 +47878,29 @@ async function callAdminMessages(code, action, args = {}) {
 		p_args: args
 	});
 	if (!d?.ok) throw new Error("Message operation failed");
+	return d;
+}
+function isSqlPackMissingError(err) {
+	const msg = err instanceof Error ? err.message : String(err ?? "");
+	return /HTTP 404|PGRST202|Could not find the function|does not exist|42883/i.test(msg);
+}
+async function callAdminManualEnroll(code, userId, enroll, note = "manual") {
+	const d = await callRpc("admin_manual_enroll", {
+		p_code: code,
+		p_user_id: userId,
+		p_enroll: enroll,
+		p_note: note
+	});
+	if (!d?.ok) throw new Error(d?.error || "Manual enroll failed");
+	return d;
+}
+async function callAdminBroadcast(code, body, target) {
+	const d = await callRpc("admin_broadcast_message", {
+		p_code: code,
+		p_body: body,
+		p_target: target
+	});
+	if (!d?.ok) throw new Error(d?.error || "Broadcast failed");
 	return d;
 }
 async function transliterateBanglishToBangla(text) {
@@ -47309,6 +48002,10 @@ function AdminPanel({ onToast, onRequestDialog, onSiteDataUpdated }) {
 	const [noticeBodyDraft, setNoticeBodyDraft] = import_react.useState("");
 	const [noticeOnDraft, setNoticeOnDraft] = import_react.useState(false);
 	const [replyDrafts, setReplyDrafts] = import_react.useState({});
+	const [broadcastTarget, setBroadcastTarget] = import_react.useState("all");
+	const [broadcastBody, setBroadcastBody] = import_react.useState("");
+	const [sendingBroadcast, setSendingBroadcast] = import_react.useState(false);
+	const [manualEnrollBusyId, setManualEnrollBusyId] = import_react.useState(null);
 	const loadAllAdminData = import_react.useCallback(async (code, silent = false) => {
 		if (!code) return;
 		if (!silent) setLoadingData(true);
@@ -47551,6 +48248,22 @@ function AdminPanel({ onToast, onRequestDialog, onSiteDataUpdated }) {
 			await loadAllAdminData(adminCode, true);
 		} catch (err) {
 			onToast(err instanceof Error ? err.message : "Failed", "error");
+		}
+	};
+	const handleToggleManualEnroll = async (st) => {
+		const nextEnroll = !st.enrolled;
+		setManualEnrollBusyId(st.id);
+		try {
+			await callAdminManualEnroll(adminCode, st.id, nextEnroll, nextEnroll ? `Manual grant by ${adminIdentity || "Admin"}` : "Manual revoke");
+			await addAdminLog(adminCode, adminIdentity || "Admin", nextEnroll ? "manual_enroll" : "manual_unenroll", st.id);
+			playSfx(nextEnroll ? "win" : "tap");
+			onToast(nextEnroll ? "TrxID ছাড়াই শিক্ষার্থীকে ম্যানুয়ালি এনরোল করা হয়েছে!" : "ম্যানুয়াল এনরোলমেন্ট বাতিল করা হয়েছে।", "success");
+			await loadAllAdminData(adminCode, true);
+		} catch (err) {
+			if (isSqlPackMissingError(err)) onToast("আগে Supabase SQL Editor-এ export/supabase_pack.sql রান করুন।", "error");
+			else onToast(err instanceof Error ? err.message : "Manual enroll failed", "error");
+		} finally {
+			setManualEnrollBusyId(null);
 		}
 	};
 	const handleForceLogoutStudent = (userId) => {
@@ -47858,6 +48571,28 @@ function AdminPanel({ onToast, onRequestDialog, onSiteDataUpdated }) {
 			onToast("উত্তর পাঠানো হয়েছে!", "success");
 		} catch (err) {
 			onToast(err instanceof Error ? err.message : "Reply failed", "error");
+		}
+	};
+	const handleSendBroadcast = async (e) => {
+		e.preventDefault();
+		const text = broadcastBody.trim();
+		if (text.length < 2) {
+			onToast("ব্রডকাস্ট মেসেজ লিখুন।", "error");
+			return;
+		}
+		setSendingBroadcast(true);
+		try {
+			const res = await callAdminBroadcast(adminCode, text, broadcastTarget);
+			await addAdminLog(adminCode, adminIdentity || "Admin", "broadcast_msg", broadcastTarget, `${res.count} students`);
+			setBroadcastBody("");
+			playSfx("send");
+			onToast(`${toBanglaDigits(res.count)} জন শিক্ষার্থীর ইনবক্সে ঘোষণা পাঠানো হয়েছে!`, "success");
+			await loadAllAdminData(adminCode, true);
+		} catch (err) {
+			if (isSqlPackMissingError(err)) onToast("আগে Supabase SQL Editor-এ export/supabase_pack.sql রান করুন।", "error");
+			else onToast(err instanceof Error ? err.message : "Broadcast failed", "error");
+		} finally {
+			setSendingBroadcast(false);
 		}
 	};
 	if (!adminCode) return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
@@ -48676,7 +49411,7 @@ function AdminPanel({ onToast, onRequestDialog, onSiteDataUpdated }) {
 					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 						className: "w-full min-w-0 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] overflow-x-auto shadow-sm",
 						children: /* @__PURE__ */ import_jsx_runtime.jsxs("table", {
-							className: "w-full min-w-[580px] text-left text-xs",
+							className: "w-full min-w-[640px] text-left text-xs",
 							children: [/* @__PURE__ */ import_jsx_runtime.jsx("thead", {
 								className: "border-b border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.12)] text-[#766671] dark:text-[#a3959f]",
 								children: /* @__PURE__ */ import_jsx_runtime.jsxs("tr", { children: [
@@ -48730,9 +49465,9 @@ function AdminPanel({ onToast, onRequestDialog, onSiteDataUpdated }) {
 												children: s.blocked ? /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 													className: "text-rose-600 dark:text-rose-400",
 													children: "Blocked"
-												}) : s.enrolled ? /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												}) : s.enrolled ? /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 													className: "text-emerald-600 dark:text-emerald-400",
-													children: "Enrolled"
+													children: ["Enrolled", s.manualEnrolled ? " (Manual)" : ""]
 												}) : /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 													className: "text-[#766671] dark:text-[#a3959f]",
 													children: "Free"
@@ -48760,6 +49495,14 @@ function AdminPanel({ onToast, onRequestDialog, onSiteDataUpdated }) {
 															className: "p-1.5 rounded-lg bg-[#ecdfe8] dark:bg-[#2a212b] text-[#24171f] dark:text-[#f6f0f4]",
 															title: "Devices & Details",
 															children: /* @__PURE__ */ import_jsx_runtime.jsx(Smartphone, { className: "w-4 h-4" })
+														}),
+														(!s.enrolled || s.manualEnrolled) && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+															type: "button",
+															onClick: () => handleToggleManualEnroll(s),
+															disabled: manualEnrollBusyId === s.id,
+															className: `px-2 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-60 ${s.manualEnrolled ? "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300" : "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300"}`,
+															title: s.manualEnrolled ? "Revoke Manual Enrollment" : "Enroll Manually (TrxID ছাড়া)",
+															children: s.manualEnrolled ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(UserX, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Revoke" })] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(UserCheck, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Enroll" })] })
 														}),
 														/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 															type: "button",
@@ -49229,55 +49972,105 @@ function AdminPanel({ onToast, onRequestDialog, onSiteDataUpdated }) {
 			activeTab === "messages" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 w-full min-w-0 animate-sm-rise",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "lg:col-span-7 w-full min-w-0 space-y-3",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("h3", {
-						className: "font-extrabold text-base text-[#24171f] dark:text-[#f6f0f4] flex items-center gap-2",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(MessageSquare, { className: "w-4 h-4 shrink-0 text-[#90507d] dark:text-[#d9a7ca]" }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [
-							"Student Inbox (",
-							messages.length,
-							")"
-						] })]
-					}), messages.map((m) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "w-full min-w-0 overflow-hidden p-4 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-3",
-						children: [
-							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#766671] dark:text-[#a3959f]",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-									className: "font-mono-nums",
-									children: [
-										"User: ",
-										m.user_id.slice(0, 8),
-										"..."
-									]
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: m.at ? new Date(m.at).toLocaleString() : "" })]
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "text-sm font-medium text-[#24171f] dark:text-[#f6f0f4] break-words",
-								children: m.body
-							}),
-							m.reply ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "p-2.5 rounded-xl bg-[#ecdfe8]/80 dark:bg-[#2a212b]/80 text-xs text-[#24171f] dark:text-[#d9a7ca] font-semibold break-words",
-								children: ["Reply: ", m.reply]
-							}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex flex-col sm:flex-row gap-2",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
-									type: "text",
-									value: replyDrafts[String(m.id)] || "",
-									onChange: (e) => setReplyDrafts((prev) => ({
-										...prev,
-										[String(m.id)]: e.target.value
-									})),
-									placeholder: "উত্তর লিখুন...",
-									className: "flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4]"
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: () => handleReplyMessage(m.id),
-									className: "px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] text-xs font-bold inline-flex items-center justify-center gap-1 shrink-0",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Send, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Reply" })]
-								})]
-							})
-						]
-					}, String(m.id)))]
+					className: "lg:col-span-7 w-full min-w-0 space-y-4",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("form", {
+							onSubmit: handleSendBroadcast,
+							className: "w-full min-w-0 overflow-hidden p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.18)] dark:border-[rgba(232,205,224,0.16)] space-y-3",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex flex-wrap items-center justify-between gap-2",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("h3", {
+										className: "font-extrabold text-sm sm:text-base text-[#24171f] dark:text-[#f6f0f4] flex items-center gap-2 min-w-0",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Megaphone, { className: "w-4 h-4 shrink-0 text-[#90507d] dark:text-[#d9a7ca]" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "1-Click Broadcast Message" })]
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "flex flex-wrap items-center gap-1.5",
+										children: [
+											{
+												key: "all",
+												label: "All"
+											},
+											{
+												key: "enrolled",
+												label: "Enrolled"
+											},
+											{
+												key: "free",
+												label: "Free"
+											}
+										].map((opt) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+											type: "button",
+											onClick: () => setBroadcastTarget(opt.key),
+											className: `px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${broadcastTarget === opt.key ? "bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19]" : "bg-[#ecdfe8] dark:bg-[#2a212b] text-[#5b4553] dark:text-[#dcd0d8]"}`,
+											children: opt.label
+										}, opt.key))
+									})]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("textarea", {
+									rows: 2,
+									value: broadcastBody,
+									onChange: (e) => setBroadcastBody(e.target.value),
+									placeholder: "সবাইকে বা নির্দিষ্ট গ্রুপের ইনবক্সে এক ক্লিকে ঘোষণা পাঠান...",
+									className: "w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs sm:text-sm text-[#24171f] dark:text-[#f6f0f4]"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "submit",
+									disabled: sendingBroadcast || !broadcastBody.trim(),
+									className: "w-full py-2.5 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] hover:opacity-95 disabled:opacity-60 font-bold text-xs inline-flex items-center justify-center gap-1.5 shadow-md shadow-[#90507d]/20",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Send, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: sendingBroadcast ? "পাঠানো হচ্ছে..." : `Broadcast পাঠান (${broadcastTarget === "all" ? "All Students" : broadcastTarget === "enrolled" ? "Enrolled Only" : "Free Only"})` })]
+								})
+							]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("h3", {
+							className: "font-extrabold text-base text-[#24171f] dark:text-[#f6f0f4] flex items-center gap-2 pt-1",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(MessageSquare, { className: "w-4 h-4 shrink-0 text-[#90507d] dark:text-[#d9a7ca]" }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [
+								"Student Inbox (",
+								messages.length,
+								")"
+							] })]
+						}),
+						messages.map((m) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "w-full min-w-0 overflow-hidden p-4 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-3",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#766671] dark:text-[#a3959f]",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+										className: "font-mono-nums",
+										children: [
+											"User: ",
+											m.user_id.slice(0, 8),
+											"..."
+										]
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: m.at ? new Date(m.at).toLocaleString() : "" })]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-sm font-medium text-[#24171f] dark:text-[#f6f0f4] break-words",
+									children: m.body
+								}),
+								m.reply ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "p-2.5 rounded-xl bg-[#ecdfe8]/80 dark:bg-[#2a212b]/80 text-xs text-[#24171f] dark:text-[#d9a7ca] font-semibold break-words",
+									children: ["Reply: ", m.reply]
+								}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex flex-col sm:flex-row gap-2",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+										type: "text",
+										value: replyDrafts[String(m.id)] || "",
+										onChange: (e) => setReplyDrafts((prev) => ({
+											...prev,
+											[String(m.id)]: e.target.value
+										})),
+										placeholder: "উত্তর লিখুন...",
+										className: "flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#24171f] dark:text-[#f6f0f4]"
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => handleReplyMessage(m.id),
+										className: "px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] text-xs font-bold inline-flex items-center justify-center gap-1 shrink-0",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Send, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Reply" })]
+									})]
+								})
+							]
+						}, String(m.id)))
+					]
 				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "lg:col-span-5 w-full min-w-0 space-y-5",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -49739,6 +50532,7 @@ function App() {
 	const [reviewsRequireAuth, setReviewsRequireAuth] = import_react.useState(false);
 	const [messages, setMessages] = import_react.useState([]);
 	const [authModalOpen, setAuthModalOpen] = import_react.useState(false);
+	const [signUpModalOpen, setSignUpModalOpen] = import_react.useState(false);
 	const [authPromptMsg, setAuthPromptMsg] = import_react.useState(void 0);
 	const [passwordResetOpen, setPasswordResetOpen] = import_react.useState(false);
 	const [deviceLimitReason, setDeviceLimitReason] = import_react.useState(null);
@@ -50042,8 +50836,15 @@ function App() {
 				onOpenAuth: () => {
 					playSfx("open");
 					setPendingPaymentMethod(null);
+					setSignUpModalOpen(false);
 					setAuthPromptMsg(void 0);
 					setAuthModalOpen(true);
+				},
+				onOpenSignUp: () => {
+					playSfx("open");
+					setPendingPaymentMethod(null);
+					setAuthModalOpen(false);
+					setSignUpModalOpen(true);
 				},
 				onOpenDashboard: () => {
 					playSfx("open");
@@ -50171,6 +50972,20 @@ function App() {
 				open: authModalOpen,
 				promptMessage: authPromptMsg,
 				onClose: () => setAuthModalOpen(false),
+				onSwitchToSignUp: () => {
+					setAuthModalOpen(false);
+					setSignUpModalOpen(true);
+				},
+				onToast: showToast
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx(SignUpModal, {
+				open: signUpModalOpen,
+				onClose: () => setSignUpModalOpen(false),
+				onSwitchToLogin: () => {
+					setSignUpModalOpen(false);
+					setAuthPromptMsg(void 0);
+					setAuthModalOpen(true);
+				},
 				onToast: showToast
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx(ProfileGateModal, {

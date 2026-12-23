@@ -30,6 +30,7 @@ interface NavbarProps {
   dynamicClassesCount?: number;
   messages?: StudentMessage[];
   onOpenAuth: () => void;
+  onOpenSignUp?: () => void;
   onOpenDashboard: () => void;
   onOpenNotice?: () => void;
 }
@@ -61,6 +62,7 @@ export function Navbar({
   dynamicClassesCount = 0,
   messages = [],
   onOpenAuth,
+  onOpenSignUp,
   onOpenDashboard,
   onOpenNotice,
 }: NavbarProps) {
@@ -130,7 +132,7 @@ export function Navbar({
             alt="Samiul Methods"
             className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-cover border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] shrink-0"
           />
-          <span className="font-extrabold tracking-tight text-[13px] min-[390px]:text-sm sm:text-lg text-[#24171f] dark:text-[#f6f0f4] group-hover:text-[#90507d] dark:group-hover:text-[#d9a7ca] transition-colors">
+          <span className="font-extrabold tracking-tight text-[12px] min-[420px]:text-sm sm:text-lg text-[#24171f] dark:text-[#f6f0f4] group-hover:text-[#90507d] dark:group-hover:text-[#d9a7ca] transition-colors truncate">
             SAMIUL METHODS
           </span>
         </button>
@@ -314,13 +316,22 @@ export function Navbar({
               <span className="truncate">{displayName}</span>
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={onOpenAuth}
-              className="sm-btn-sheen px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] text-xs sm:text-sm font-bold hover:opacity-95 transition-opacity whitespace-nowrap shadow-sm shadow-[#90507d]/20"
-            >
-              Login
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-[rgba(90,40,75,0.22)] dark:border-[rgba(232,205,224,0.2)] bg-white/90 dark:bg-[#2a212b]/80 text-[#24171f] dark:text-[#f6f0f4] hover:bg-[#ecdfe8] dark:hover:bg-[#3a2535] text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap"
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={onOpenSignUp || onOpenAuth}
+                className="sm-btn-sheen px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] text-[11px] sm:text-sm font-bold hover:opacity-95 transition-opacity whitespace-nowrap shadow-sm shadow-[#90507d]/20"
+              >
+                Sign Up
+              </button>
+            </div>
           )}
 
           <button
@@ -330,7 +341,7 @@ export function Navbar({
             aria-label="Toggle navigation menu"
           >
             {mobileOpen ? <X className="w-4 h-4 shrink-0" /> : <Menu className="w-4 h-4 shrink-0" />}
-            <span className="hidden min-[380px]:inline">Menu</span>
+            <span className="hidden sm:inline">Menu</span>
           </button>
         </div>
       </div>
@@ -338,6 +349,30 @@ export function Navbar({
       {/* Tablet / Mobile Menu Drawer with Separate Segments */}
       {mobileOpen && (
         <div className="lg:hidden border-t border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] bg-white/95 dark:bg-[#151016]/95 px-4 py-4 space-y-3 animate-sm-fade">
+          {!user && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenAuth();
+                }}
+                className="py-2.5 px-3 rounded-xl border border-[rgba(90,40,75,0.22)] dark:border-[rgba(232,205,224,0.2)] bg-white dark:bg-[#2a212b] text-[#24171f] dark:text-[#f6f0f4] text-xs font-extrabold"
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  (onOpenSignUp || onOpenAuth)();
+                }}
+                className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] text-xs font-extrabold"
+              >
+                Sign Up
+              </button>
+            </div>
+          )}
           <button
             type="button"
             onClick={() => handlePanelClick('home')}

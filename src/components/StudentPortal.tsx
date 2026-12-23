@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Search,
   Play,
@@ -58,8 +58,10 @@ import {
   type StudentPayment,
   type StudentReview,
   type StudentMessage,
+  type LeaderboardEntry,
   sendMessage,
   submitReview,
+  fetchLeaderboard,
 } from '../lib/supabase';
 import { playSfx } from '../lib/sound';
 import {
@@ -160,7 +162,24 @@ export function StudentPortal({
   const [sendingMsg, setSendingMsg] = useState(false);
   const [reviewText, setReviewText] = useState('');
   const [sendingReview, setSendingReview] = useState(false);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
+  const [leaderboardNeedsSql, setLeaderboardNeedsSql] = useState(false);
   const holdTimerRef = useRef<number | null>(null);
+
+  const loadLeaderboard = useCallback(async () => {
+    setLeaderboardLoading(true);
+    const res = await fetchLeaderboard();
+    setLeaderboard(res.entries);
+    setLeaderboardNeedsSql(Boolean(res.needsSql));
+    setLeaderboardLoading(false);
+  }, []);
+
+  useEffect(() => {
+    if (activePanel === 'practice') {
+      void loadLeaderboard();
+    }
+  }, [activePanel, loadLeaderboard]);
 
   useEffect(() => {
     return () => {
@@ -1459,6 +1478,88 @@ export function StudentPortal({
             </div>
           );
         })()}
+
+        {/* Global Weekly Leaderboard (public-safe Top 15 via Supabase RPC) */}
+        <div className="p-5 sm:p-6 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Trophy className="w-4 h-4 shrink-0 text-[#90507d] dark:text-[#d9a7ca]" />
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-extrabold text-[#24171f] dark:text-[#f6f0f4]">
+                  গ্লোবাল লিডারবোর্ড (Top 15)
+                </h3>
+                <p className="text-[11px] text-[#766671] dark:text-[#a3959f]">
+                  সম্পন্ন অধ্যায় ও মক এক্সাম স্কোর অনুযায়ী লাইভ র‍্যাংকিং (কোনো ব্যক্তিগত তথ্য দেখানো হয় না)
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadLeaderboard()}
+              disabled={leaderboardLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#ecdfe8] dark:bg-[#2a212b] text-[#24171f] dark:text-[#f6f0f4] text-xs font-bold hover:opacity-90 disabled:opacity-60 shrink-0"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${leaderboardLoading ? 'animate-spin' : ''}`} />
+              <span>রিফ্রেশ</span>
+            </button>
+          </div>
+
+          {leaderboardNeedsSql ? (
+            <div className="p-4 rounded-xl bg-[#f4eef2]/85 dark:bg-[#0d0a0e]/70 border border-dashed border-[rgba(90,40,75,0.22)] dark:border-[rgba(232,205,224,0.18)] text-xs text-[#5b4553] dark:text-[#dcd0d8] leading-relaxed">
+              লিডারবোর্ড এখনও অ্যাক্টিভ হয়নি। Supabase SQL Editor-এ <code className="font-mono-nums font-bold">export/supabase_pack.sql</code> রান করলে এখানে রিয়েল র‍্যাংকিং দেখাবে।
+            </div>
+          ) : leaderboardLoading && leaderboard.length === 0 ? (
+            <div className="py-6 text-center text-xs text-[#766671] dark:text-[#a3959f]">
+              লিডারবোর্ড লোড হচ্ছে...
+            </div>
+          ) : leaderboard.length === 0 ? (
+            <div className="p-4 rounded-xl bg-[#f4eef2]/85 dark:bg-[#0d0a0e]/70 border border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.12)] text-center text-xs text-[#766671] dark:text-[#a3959f]">
+              এখনও কোনো শিক্ষার্থীর প্রগ্রেস বা এক্সাম স্কোর জমা হয়নি। প্রথম হয়ে র‍্যাংক #১-এ চলে যাও!
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {leaderboard.map((row) => {
+                const medalColor =
+                  row.rank === 1
+                    ? 'bg-amber-400 text-[#1d0f19]'
+                    : row.rank === 2
+                      ? 'bg-slate-300 text-[#1d0f19]'
+                      : row.rank === 3
+                        ? 'bg-orange-300 text-[#1d0f19]'
+                        : 'bg-[#ecdfe8] dark:bg-[#2a212b] text-[#24171f] dark:text-[#f6f0f4]';
+                return (
+                  <div
+                    key={`${row.rank}-${row.name}`}
+                    className="p-3 rounded-xl bg-[#f4eef2]/85 dark:bg-[#0d0a0e]/70 border border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.12)] flex items-center justify-between gap-2.5 text-xs min-w-0"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-7 h-7 rounded-lg font-mono-nums font-extrabold text-[11px] flex items-center justify-center shrink-0 ${medalColor}`}
+                      >
+                        #{toBanglaDigits(row.rank)}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-extrabold text-[#24171f] dark:text-[#f6f0f4] truncate">
+                          {row.name}
+                        </div>
+                        <div className="text-[11px] text-[#766671] dark:text-[#a3959f] tabular-nums truncate">
+                          {toBanglaDigits(row.completed)} অধ্যায় · {toBanglaDigits(row.exam_count)} এক্সাম
+                          {row.exam_count > 0 ? ` (${toBanglaDigits(row.avg_exam)}%)` : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-mono-nums font-extrabold text-[#90507d] dark:text-[#d9a7ca]">
+                        {toBanglaDigits(row.score)}
+                      </div>
+                      <div className="text-[10px] text-[#766671] dark:text-[#a3959f]">pts</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </section>
       )}
 

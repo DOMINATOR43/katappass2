@@ -53,6 +53,7 @@ import {
   PasswordResetModal,
   DeviceLimitModal,
 } from './components/AuthModal';
+import { SignUpModal } from './components/SignUpModal';
 import { CoursePlayerModal } from './components/CoursePlayerModal';
 import {
   RoutineModal,
@@ -126,6 +127,7 @@ export default function App() {
 
   // Modals State
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [signUpModalOpen, setSignUpModalOpen] = useState(false);
   const [authPromptMsg, setAuthPromptMsg] = useState<string | undefined>(undefined);
   const [passwordResetOpen, setPasswordResetOpen] = useState(false);
   const [deviceLimitReason, setDeviceLimitReason] = useState<string | null>(null);
@@ -520,8 +522,15 @@ export default function App() {
         onOpenAuth={() => {
           playSfx('open');
           setPendingPaymentMethod(null);
+          setSignUpModalOpen(false);
           setAuthPromptMsg(undefined);
           setAuthModalOpen(true);
+        }}
+        onOpenSignUp={() => {
+          playSfx('open');
+          setPendingPaymentMethod(null);
+          setAuthModalOpen(false);
+          setSignUpModalOpen(true);
         }}
         onOpenDashboard={() => {
           playSfx('open');
@@ -655,6 +664,21 @@ export default function App() {
         open={authModalOpen}
         promptMessage={authPromptMsg}
         onClose={() => setAuthModalOpen(false)}
+        onSwitchToSignUp={() => {
+          setAuthModalOpen(false);
+          setSignUpModalOpen(true);
+        }}
+        onToast={showToast}
+      />
+
+      <SignUpModal
+        open={signUpModalOpen}
+        onClose={() => setSignUpModalOpen(false)}
+        onSwitchToLogin={() => {
+          setSignUpModalOpen(false);
+          setAuthPromptMsg(undefined);
+          setAuthModalOpen(true);
+        }}
         onToast={showToast}
       />
 

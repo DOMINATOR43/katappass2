@@ -28,6 +28,8 @@ import {
   EyeOff,
   Users,
   Pencil,
+  UserCheck,
+  UserX,
 } from 'lucide-react';
 import {
   ADMIN_PHONE,
@@ -41,6 +43,9 @@ import {
   callAdminClass,
   callAdminCoupon,
   callAdminMessages,
+  callAdminManualEnroll,
+  callAdminBroadcast,
+  isSqlPackMissingError,
   transliterateBanglishToBangla,
   parseDeviceUA,
   exportCsv,
@@ -160,8 +165,12 @@ export function AdminPanel({
   const [noticeBodyDraft, setNoticeBodyDraft] = useState('');
   const [noticeOnDraft, setNoticeOnDraft] = useState(false);
 
-  // Message Reply Drafts
+  // Message Reply Drafts & Broadcast
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [broadcastTarget, setBroadcastTarget] = useState<'all' | 'enrolled' | 'free'>('all');
+  const [broadcastBody, setBroadcastBody] = useState('');
+  const [sendingBroadcast, setSendingBroadcast] = useState(false);
+  const [manualEnrollBusyId, setManualEnrollBusyId] = useState<string | null>(null);
 
   const loadAllAdminData = useCallback(
     async (code: string, silent = false) => {
@@ -496,6 +505,41 @@ export function AdminPanel({
       await loadAllAdminData(adminCode, true);
     } catch (err) {
       onToast(err instanceof Error ? err.message : 'Failed', 'error');
+    }
+  };
+
+  const handleToggleManualEnroll = async (st: AdminStudent) => {
+    const nextEnroll = !st.enrolled;
+    setManualEnrollBusyId(st.id);
+    try {
+      await callAdminManualEnroll(
+        adminCode,
+        st.id,
+        nextEnroll,
+        nextEnroll ? `Manual grant by ${adminIdentity || 'Admin'}` : 'Manual revoke',
+      );
+      await addAdminLog(
+        adminCode,
+        adminIdentity || 'Admin',
+        nextEnroll ? 'manual_enroll' : 'manual_unenroll',
+        st.id,
+      );
+      playSfx(nextEnroll ? 'win' : 'tap');
+      onToast(
+        nextEnroll
+          ? 'TrxID ছাড়াই শিক্ষার্থীকে ম্যানুয়ালি এনরোল করা হয়েছে!'
+          : 'ম্যানুয়াল এনরোলমেন্ট বাতিল করা হয়েছে।',
+        'success',
+      );
+      await loadAllAdminData(adminCode, true);
+    } catch (err) {
+      if (isSqlPackMissingError(err)) {
+        onToast('আগে Supabase SQL Editor-এ export/supabase_pack.sql রান করুন।', 'error');
+      } else {
+        onToast(err instanceof Error ? err.message : 'Manual enroll failed', 'error');
+      }
+    } finally {
+      setManualEnrollBusyId(null);
     }
   };
 
@@ -851,6 +895,41 @@ export function AdminPanel({
       onToast('উত্তর পাঠানো হয়েছে!', 'success');
     } catch (err) {
       onToast(err instanceof Error ? err.message : 'Reply failed', 'error');
+    }
+  };
+
+  const handleSendBroadcast = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = broadcastBody.trim();
+    if (text.length < 2) {
+      onToast('ব্রডকাস্ট মেসেজ লিখুন।', 'error');
+      return;
+    }
+    setSendingBroadcast(true);
+    try {
+      const res = await callAdminBroadcast(adminCode, text, broadcastTarget);
+      await addAdminLog(
+        adminCode,
+        adminIdentity || 'Admin',
+        'broadcast_msg',
+        broadcastTarget,
+        `${res.count} students`,
+      );
+      setBroadcastBody('');
+      playSfx('send');
+      onToast(
+        `${toBanglaDigits(res.count)} জন শিক্ষার্থীর ইনবক্সে ঘোষণা পাঠানো হয়েছে!`,
+        'success',
+      );
+      await loadAllAdminData(adminCode, true);
+    } catch (err) {
+      if (isSqlPackMissingError(err)) {
+        onToast('আগে Supabase SQL Editor-এ export/supabase_pack.sql রান করুন।', 'error');
+      } else {
+        onToast(err instanceof Error ? err.message : 'Broadcast failed', 'error');
+      }
+    } finally {
+      setSendingBroadcast(false);
     }
   };
 
@@ -1660,7 +1739,7 @@ export function AdminPanel({
           </div>
 
           <div className="w-full min-w-0 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.16)] dark:border-[rgba(232,205,224,0.14)] overflow-x-auto shadow-sm">
-            <table className="w-full min-w-[580px] text-left text-xs">
+            <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="border-b border-[rgba(90,40,75,0.14)] dark:border-[rgba(232,205,224,0.12)] text-[#766671] dark:text-[#a3959f]">
                 <tr>
                   <th className="p-3.5 font-bold">Student</th>
@@ -1695,7 +1774,9 @@ export function AdminPanel({
                         {s.blocked ? (
                           <span className="text-rose-600 dark:text-rose-400">Blocked</span>
                         ) : s.enrolled ? (
-                          <span className="text-emerald-600 dark:text-emerald-400">Enrolled</span>
+                          <span className="text-emerald-600 dark:text-emerald-400">
+                            Enrolled{s.manualEnrolled ? ' (Manual)' : ''}
+                          </span>
                         ) : (
                           <span className="text-[#766671] dark:text-[#a3959f]">Free</span>
                         )}
@@ -1726,6 +1807,35 @@ export function AdminPanel({
                           >
                             <Smartphone className="w-4 h-4" />
                           </button>
+                          {(!s.enrolled || s.manualEnrolled) && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleManualEnroll(s)}
+                              disabled={manualEnrollBusyId === s.id}
+                              className={`px-2 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-60 ${
+                                s.manualEnrolled
+                                  ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
+                                  : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                              }`}
+                              title={
+                                s.manualEnrolled
+                                  ? 'Revoke Manual Enrollment'
+                                  : 'Enroll Manually (TrxID ছাড়া)'
+                              }
+                            >
+                              {s.manualEnrolled ? (
+                                <>
+                                  <UserX className="w-3.5 h-3.5" />
+                                  <span>Revoke</span>
+                                </>
+                              ) : (
+                                <>
+                                  <UserCheck className="w-3.5 h-3.5" />
+                                  <span>Enroll</span>
+                                </>
+                              )}
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleToggleStudentBlock(s)}
@@ -2240,8 +2350,66 @@ export function AdminPanel({
       {/* TAB 6: Messages, Action Logs & Live Health */}
       {activeTab === 'messages' && (
         <div key="tab-messages" className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 w-full min-w-0 animate-sm-rise">
-          <div className="lg:col-span-7 w-full min-w-0 space-y-3">
-            <h3 className="font-extrabold text-base text-[#24171f] dark:text-[#f6f0f4] flex items-center gap-2">
+          <div className="lg:col-span-7 w-full min-w-0 space-y-4">
+            {/* 1-Click Broadcast Announcement */}
+            <form
+              onSubmit={handleSendBroadcast}
+              className="w-full min-w-0 overflow-hidden p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-[#151016]/85 backdrop-blur-md border border-[rgba(90,40,75,0.18)] dark:border-[rgba(232,205,224,0.16)] space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-extrabold text-sm sm:text-base text-[#24171f] dark:text-[#f6f0f4] flex items-center gap-2 min-w-0">
+                  <Megaphone className="w-4 h-4 shrink-0 text-[#90507d] dark:text-[#d9a7ca]" />
+                  <span>1-Click Broadcast Message</span>
+                </h3>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {([
+                    { key: 'all', label: 'All' },
+                    { key: 'enrolled', label: 'Enrolled' },
+                    { key: 'free', label: 'Free' },
+                  ] as const).map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setBroadcastTarget(opt.key)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                        broadcastTarget === opt.key
+                          ? 'bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19]'
+                          : 'bg-[#ecdfe8] dark:bg-[#2a212b] text-[#5b4553] dark:text-[#dcd0d8]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <textarea
+                rows={2}
+                value={broadcastBody}
+                onChange={(e) => setBroadcastBody(e.target.value)}
+                placeholder="সবাইকে বা নির্দিষ্ট গ্রুপের ইনবক্সে এক ক্লিকে ঘোষণা পাঠান..."
+                className="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-[#f4eef2] dark:bg-[#0d0a0e] border border-[rgba(90,40,75,0.2)] dark:border-[rgba(232,205,224,0.18)] text-xs sm:text-sm text-[#24171f] dark:text-[#f6f0f4]"
+              />
+              <button
+                type="submit"
+                disabled={sendingBroadcast || !broadcastBody.trim()}
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#8d6c88] to-[#90507d] dark:from-[#8d6c88] dark:to-[#d5a3c6] text-white dark:text-[#1d0f19] hover:opacity-95 disabled:opacity-60 font-bold text-xs inline-flex items-center justify-center gap-1.5 shadow-md shadow-[#90507d]/20"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>
+                  {sendingBroadcast
+                    ? 'পাঠানো হচ্ছে...'
+                    : `Broadcast পাঠান (${
+                        broadcastTarget === 'all'
+                          ? 'All Students'
+                          : broadcastTarget === 'enrolled'
+                            ? 'Enrolled Only'
+                            : 'Free Only'
+                      })`}
+                </span>
+              </button>
+            </form>
+
+            <h3 className="font-extrabold text-base text-[#24171f] dark:text-[#f6f0f4] flex items-center gap-2 pt-1">
               <MessageSquare className="w-4 h-4 shrink-0 text-[#90507d] dark:text-[#d9a7ca]" />
               <span>Student Inbox ({messages.length})</span>
             </h3>

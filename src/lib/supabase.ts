@@ -129,6 +129,15 @@ export interface FrpbStatus {
   open: boolean;
 }
 
+export interface LeaderboardEntry {
+  rank: number;
+  name: string;
+  completed: number;
+  exam_count: number;
+  avg_exam: number;
+  score: number;
+}
+
 export interface SiteClassRow {
   id?: string | number;
   subject: string;
@@ -284,20 +293,53 @@ export async function releaseDevice(): Promise<void> {
 }
 
 export async function fetchFrpbStatus(): Promise<FrpbStatus> {
+  let enrolled = false;
+  let blocked = false;
+  let open = true;
   try {
     const res = await supabase.rpc('frpb_status');
     if (!res.error && res.data && typeof res.data === 'object') {
       const d = res.data as Partial<FrpbStatus>;
-      return {
-        enrolled: !!d.enrolled,
-        blocked: !!d.blocked,
-        open: d.open !== false,
-      };
+      enrolled = !!d.enrolled;
+      blocked = !!d.blocked;
+      open = d.open !== false;
     }
   } catch {
     // ignore
   }
-  return { enrolled: false, blocked: false, open: true };
+  try {
+    const manualRes = await supabase.rpc('sm_my_manual_enroll');
+    if (!manualRes.error && manualRes.data && typeof manualRes.data === 'object') {
+      const md = manualRes.data as { enrolled?: boolean };
+      if (md.enrolled) enrolled = true;
+    }
+  } catch {
+    // SQL pack not run yet — safely ignore
+  }
+  return { enrolled, blocked, open };
+}
+
+export async function fetchLeaderboard(): Promise<{
+  entries: LeaderboardEntry[];
+  needsSql?: boolean;
+}> {
+  try {
+    const res = await supabase.rpc('sm_leaderboard');
+    if (res.error) {
+      const msg = String(res.error.message || '');
+      const needsSql =
+        res.error.code === '42883' ||
+        res.error.code === 'PGRST202' ||
+        /Could not find the function|does not exist/i.test(msg);
+      return { entries: [], needsSql };
+    }
+    if (Array.isArray(res.data)) {
+      return { entries: res.data as LeaderboardEntry[] };
+    }
+    return { entries: [] };
+  } catch {
+    return { entries: [] };
+  }
 }
 
 export async function enrollFrpb(code: string): Promise<string> {
