@@ -1,0 +1,6 @@
+{
+  "name": "Samiul Methods",
+  "description": "Premium SSC 2027 recorded classes, live Supabase student data store, practice exams, and admin management panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

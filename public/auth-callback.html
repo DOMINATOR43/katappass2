@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Signing in — Samiul Methods</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #0d0a0e;
+        color: #f6f0f4;
+        text-align: center;
+        padding: 24px;
+      }
+      .card {
+        max-width: 360px;
+        padding: 24px;
+        border-radius: 18px;
+        background: #151016;
+        border: 1px solid rgba(232, 205, 224, 0.16);
+      }
+      .spin {
+        width: 32px;
+        height: 32px;
+        margin: 0 auto 14px;
+        border-radius: 9999px;
+        border: 3px solid rgba(213, 163, 198, 0.25);
+        border-top-color: #d5a3c6;
+        animation: s 0.8s linear infinite;
+      }
+      @keyframes s {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      p {
+        margin: 6px 0 0;
+        font-size: 13px;
+        color: #a3959f;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="spin"></div>
+      <strong>Completing Google Sign-In…</strong>
+      <p id="status">Returning to Samiul Methods</p>
+    </div>
+    <script>
+      (function () {
+        var payload = {
+          type: 'SM_SUPABASE_OAUTH',
+          hash: window.location.hash || '',
+          search: window.location.search || '',
+        };
+        try {
+          if (window.opener && !window.opener.closed) {
+            window.opener.postMessage(payload, window.location.origin);
+            document.getElementById('status').textContent = 'Sign-in complete! Closing window…';
+            setTimeout(function () {
+              window.close();
+            }, 250);
+            return;
+          }
+        } catch (e) {}
+        document.getElementById('status').textContent =
+          'Sign-in finished. You can close this tab and return to the app.';
+      })();
+    </script>
+  </body>
+</html>
